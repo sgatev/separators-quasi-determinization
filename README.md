@@ -2,6 +2,9 @@
 
 [![Sqdfsa](https://github.com/sgatev/separators-quasi-determinization/actions/workflows/sqdfsa.yml/badge.svg?branch=main)](https://github.com/sgatev/separators-quasi-determinization/actions/workflows/sqdfsa.yml)
 
+An independently continued M.Sc. thesis, originally prepared at Sofia University St. Kliment
+Ohridski and not defended. See the "About this version" note at the start of the PDF.
+
 **[Read the latest thesis (PDF)](https://sgatev.github.io/separators-quasi-determinization/thesis.pdf)**
 ([download](https://github.com/sgatev/separators-quasi-determinization/releases/download/thesis-latest/thesis.pdf);
 rebuilt by CI on every push to `main`)
