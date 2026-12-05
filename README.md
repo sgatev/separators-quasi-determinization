@@ -1,4 +1,12 @@
-# Separators for Quasi-Determinization of Finite-State Devices
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)"
+            srcset=".github/assets/header-dark.svg">
+    <img alt="Separators for Quasi-Determinization of Finite-State Devices"
+         src=".github/assets/header-light.svg"
+         width="420">
+  </picture>
+</div>
 
 An independently continued M.Sc. thesis, originally prepared at Sofia University
 St. Kliment Ohridski and not defended. See the "About this version" note at the

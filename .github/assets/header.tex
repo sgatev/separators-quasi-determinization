@@ -1,0 +1,41 @@
+% README header. Regenerate both variants from the repository root with
+%
+%   cd .github/assets
+%   latex header.tex && dvisvgm --no-fonts --precision=3 -o header-light.svg header.dvi
+%   latex '\def\dark{}\input{header}' && dvisvgm --no-fonts --precision=3 -o header-dark.svg header.dvi
+%
+% The logo is a graph with a separator: two components joined only through
+% the separator state in the middle.
+\documentclass[dvisvgm,tikz,border=0pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\newif\ifdark
+\ifdefined\dark\darktrue\fi
+\ifdark
+  \definecolor{fg}{rgb}{0.9020,0.9294,0.9529}
+  \definecolor{sep}{rgb}{0.4824,0.5922,1.0}
+\else
+  \definecolor{fg}{rgb}{0.0941,0.1333,0.1725}
+  \definecolor{sep}{rgb}{0.1569,0.2824,0.7686}
+\fi
+\begin{document}
+\begin{tikzpicture}[x=1pt,y=1pt,
+    st/.style={circle,draw=fg,line width=2.6pt,minimum size=17pt,inner sep=0pt},
+    e/.style={draw=fg,line width=2.6pt,line cap=round}]
+  % invisible frame fixes the canvas, like Lucid's header
+  \path (0,0) rectangle (480,165);
+  % the logo spans the height of the three lines of the title
+  \begin{scope}[shift={(30,82.5)}]
+    \node[st] (a) at (0,38) {};
+    \node[st] (b) at (0,-38) {};
+    \node[circle,fill=sep,minimum size=17pt,inner sep=0pt] (x) at (62,0) {};
+    \node[st] (c) at (124,38) {};
+    \node[st] (d) at (124,-38) {};
+    \draw[e] (a) -- (b);  \draw[e] (c) -- (d);
+    \draw[e] (a) -- (x);  \draw[e] (b) -- (x);
+    \draw[e] (x) -- (c);  \draw[e] (x) -- (d);
+  \end{scope}
+  \node[anchor=west,text=fg,align=left,font=\fontsize{30}{34}\selectfont,inner sep=0pt]
+    at (186,82.5) {Separators for\\Quasi-Determinization\\of Finite-State Devices};
+\end{tikzpicture}
+\end{document}
