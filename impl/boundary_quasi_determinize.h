@@ -111,9 +111,13 @@ class BoundaryQdfa {
     // dependent look-up: steps[sigma * positions + (row << |X_i| | mask)] is
     // the step from eta(row, mask) on sigma. Position eta.size() stands for
     // the start state. final_positions[position] is the finality of its state.
+    // If the steps fit into 64 bits, they are stored in packed_steps instead
+    // of steps, as rho | final << W | row_position << (W + 1) for W the total
+    // size of the boundaries.
     uint32_t positions = 0;
     uint32_t start_position = 0;
     std::vector<Step> steps;
+    std::vector<uint64_t> packed_steps;
     std::vector<bool> final_positions;
     // Number of distinct quasi-states (explored states and tau results).
     uint32_t quasi_states_count = 0;
@@ -160,6 +164,12 @@ class BoundaryQdfa {
   // end.
   template <bool kCount>
   uint64_t Traverse(const std::string_view input) const {
+    return packed_ ? Traverse<kCount, /*kPacked=*/true>(input)
+                   : Traverse<kCount, /*kPacked=*/false>(input);
+  }
+
+  template <bool kCount, bool kPacked>
+  uint64_t Traverse(const std::string_view input) const {
     std::array<uint32_t, K> position;
     for (int i = 0; i < K; i++) {
       position[i] = components_[i].start_position;
@@ -178,13 +188,24 @@ class BoundaryQdfa {
       uint32_t final = 0;
       for (int i = 0; i < K; i++) {
         const Component& component = components_[i];
-        const Step& step =
-            component.steps[static_cast<size_t>(symbol_index) *
-                                component.positions +
-                            position[i]];
-        row_position[i] = step.row_position;
-        separator |= step.rho;
-        final |= step.final;
+        const size_t index =
+            static_cast<size_t>(symbol_index) * component.positions +
+            position[i];
+        if constexpr (kPacked) {
+          // The bits above the fields of the boundaries do not disturb
+          // Compress, which reads only the field of its component.
+          const uint64_t step = component.packed_steps[index];
+          row_position[i] = step >> (boundaries_size_ + 1);
+          separator |= step;
+        } else {
+          const Step& step = component.steps[index];
+          row_position[i] = step.row_position;
+          separator |= step.rho;
+          final |= step.final;
+        }
+      }
+      if constexpr (kPacked) {
+        final = separator >> boundaries_size_ & 1;
       }
       for (int i = 0; i < K; i++) {
         position[i] = row_position[i] | components_[i].Compress(separator);
@@ -220,6 +241,9 @@ class BoundaryQdfa {
   }
 
   std::array<Component, K> components_;
+  // W, the total size of the boundaries, and whether the steps are packed.
+  int boundaries_size_ = 0;
+  bool packed_ = false;
   std::array<int, 256> symbol_index_;
   uint32_t alphabet_size_ = 0;
 };
@@ -277,13 +301,15 @@ ABSL_MUST_USE_RESULT std::array<uint64_t, K> ReachableQuasiStatesCount(
 // are the restrictions Reach(w) n parts[i], and eta_i is tabulated for the
 // 2^|X_i| subsets of the boundary X_i only. The parts and boundaries must
 // satisfy the conditions of BoundaryQuasiDeterminize or of
-// OwnerQuasiDeterminize. Counts the explored quasi-states in iterations.
+// OwnerQuasiDeterminize. Counts the explored quasi-states in iterations. The
+// steps of the matching table are packed into 64 bits if they fit and
+// pack_steps is true.
 template <int K>
 ABSL_MUST_USE_RESULT BoundaryQdfa<K> QuasiDeterminizeParts(
     const Nfa& nfa, const std::vector<uint32_t>& separator,
     const std::array<std::vector<uint32_t>, K>& boundaries,
     const std::array<std::vector<uint32_t>, K>& parts,
-    uint64_t* iterations = nullptr) {
+    uint64_t* iterations = nullptr, bool pack_steps = true) {
   assert(separator.size() <= 64);
 
   BoundaryQdfa<K> qdfa;
@@ -315,6 +341,7 @@ ABSL_MUST_USE_RESULT BoundaryQdfa<K> QuasiDeterminizeParts(
     field_offset += boundary.size();
   }
   assert(field_offset <= 64);
+  qdfa.boundaries_size_ = field_offset;
   auto separator_mask = [&](const std::vector<uint32_t>& states) {
     uint64_t mask = 0;
     for (uint32_t state : states) {
@@ -438,6 +465,27 @@ ABSL_MUST_USE_RESULT BoundaryQdfa<K> QuasiDeterminizeParts(
     }
     fill(component.start_position, component.start_state);
   }
+
+  // Pack the steps if the row positions fit above the fields and the bit of
+  // finality.
+  const int row_shift = qdfa.boundaries_size_ + 1;
+  bool fits = pack_steps && row_shift < 64;
+  for (const auto& component : qdfa.components_) {
+    fits = fits &&
+           uint64_t{component.positions - 1} >> (64 - row_shift) == 0;
+  }
+  if (fits) {
+    qdfa.packed_ = true;
+    for (auto& component : qdfa.components_) {
+      component.packed_steps.reserve(component.steps.size());
+      for (const auto& step : component.steps) {
+        component.packed_steps.push_back(
+            step.rho | uint64_t{step.final} << qdfa.boundaries_size_ |
+            uint64_t{step.row_position} << row_shift);
+      }
+      component.steps = {};
+    }
+  }
   return qdfa;
 }
 
@@ -459,10 +507,11 @@ ABSL_MUST_USE_RESULT std::vector<uint32_t> ComponentInterior(
 // Per-component quasi-determinization with boundaries: the quasi-states of
 // component i are subsets of the bag Q_i u X_i, and eta_i is tabulated for the
 // 2^|X_i| subsets of X_i only. Counts the explored quasi-states in iterations.
+// With pack_steps false, the steps are never packed (for tests).
 template <int K>
 ABSL_MUST_USE_RESULT BoundaryQdfa<K> BoundaryQuasiDeterminize(
     const Nfa& nfa, const SeparatedStates<K>& separated_states,
-    uint64_t* iterations = nullptr) {
+    uint64_t* iterations = nullptr, bool pack_steps = true) {
   const std::array<std::vector<uint32_t>, K> boundaries =
       ComputeBoundaries<K>(nfa, separated_states);
   std::array<std::vector<uint32_t>, K> bags;
@@ -473,7 +522,7 @@ ABSL_MUST_USE_RESULT BoundaryQdfa<K> BoundaryQuasiDeterminize(
     std::sort(std::begin(bags[i]), std::end(bags[i]));
   }
   return QuasiDeterminizeParts<K>(nfa, separated_states.separator, boundaries,
-                                  bags, iterations);
+                                  bags, iterations, pack_steps);
 }
 
 }  // namespace sqdfa

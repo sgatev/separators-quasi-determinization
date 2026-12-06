@@ -183,7 +183,11 @@ symbol, one in the table of $\tau_i$ and one in the table of $\eta_i^b$. They ca
 composed into one table that maps a row $t$ of $\eta_i^b$, a subset $e \subseteq X_i$ and a
 symbol $\sigma$ to the value of $\tau_i$ and $\rho_i$ on $\eta_i^b(t, e)$ and $\sigma$. The
 composed table has $|\Sigma|$ entries for every entry of $\eta_i^b$, and with it a symbol
-costs one look-up per component.
+costs one look-up per component. If the $W$ bits of the separator state, one bit that records
+whether $\eta_i^b(t, e)$ is final, and the row of the value of $\tau_i$ fit into one machine
+word, an entry occupies a single word. The entries of all components are then combined by
+one bitwise union, which also yields whether any component is in a final quasi-state, since
+each component reads only its own field of the separator state.
 
 For finite-state automata constructed from regular expressions, the boundaries obtained by
 applying \Cref{alg:thompson_separator} repeatedly are small. Every sub-automaton shares

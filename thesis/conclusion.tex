@@ -96,11 +96,11 @@ $2^{\Omega(\sqrt{n})}$ quasi-states (\Cref{prop:lastA_upper}).
 \paragraph{Throughput.}
 The traversal reads one table entry per component and symbol, so the number of components
 trades the size of the tables for the work per symbol. For $(0|1)*.0.(0|1)^n$ with $n = 16,
-20, 24$, the devices with $4$ components process about $200$ MB/s, independently of $n$,
-while the DFA slows down to $81$ MB/s for $n = 20$ and cannot be constructed for $n = 24$
-(\Cref{tbl:throughput_comparison}). On these expressions they are about $6.5$ times faster
+20, 24$, the devices with $4$ components process about $255$ MB/s, independently of $n$,
+while the DFA slows down to $85$ MB/s for $n = 20$ and cannot be constructed for $n = 24$
+(\Cref{tbl:throughput_comparison}). On these expressions they are about $8.3$ times faster
 than Vectorscan, and RE2 falls back to an NFA simulation. For reporting all matching
-prefixes, they are about $8.9$ times faster than Vectorscan (\Cref{tbl:throughput_prefixes}).
+prefixes, they are about $11$ times faster than Vectorscan (\Cref{tbl:throughput_prefixes}).
 For expressions with a small DFA, such as $(a|b|c|...).(a|b|c|...)*$, the engines are
 considerably faster.
 

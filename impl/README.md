@@ -78,5 +78,13 @@ except Vectorscan or Hyperscan and PCRE2 for `bench`, which are taken from the s
   has `|Σ|` entries per entry of `eta`, plus a position for the start state. The construction
   and its counts are unchanged. This made matching 1.1 to 1.7 times faster, most for counting
   prefixes with many components.
+- The steps are packed into 64 bits when they fit: the separator fields in the low `W` bits,
+  the finality in bit `W` and the row above it (`packed_steps`). A component ORs its whole
+  step into the separator state, since `Compress` reads only its own field, and finality
+  becomes one bit of the union. Otherwise `BoundaryQdfa` keeps the 16-byte `Step`, which
+  among the bench devices happens only for 16 components on `(a|b|c|...).(a|b|c|...)*`
+  (`W = 59`). This made matching another 1.2 to 2.8 times faster, most where the tables
+  fall out of the cache. The tests compute the answers of the NFA once per expression, which
+  brings the unoptimized run of `boundary_quasi_determinize_test` from over 300 s to 20 s.
 - The per-component algorithm computes the `eta` entries once per distinct result of `tau`,
   instead of once per (quasi-state, symbol) pair. The constructed device is unchanged.
