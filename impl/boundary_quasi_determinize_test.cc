@@ -1,5 +1,6 @@
 #include "boundary_quasi_determinize.h"
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -52,6 +53,16 @@ void ExpectAgreesWithNfa(SeparatorWeight weight) {
     const auto [nfa, qdfa] = Build<K>(expression, weight);
     for (const std::string& word : AllWords("01", 10)) {
       EXPECT_EQ(qdfa.Match(word), nfa.Match(word))
+          << K << " components, weight " << static_cast<int>(weight)
+          << ", expression \"" << expression << "\", word \"" << word << "\"";
+    }
+    // 2 is outside the alphabet: no prefix that contains it is accepted.
+    for (const std::string& word : AllWords("012", 6)) {
+      uint64_t count = 0;
+      for (size_t length = 1; length <= word.size(); length++) {
+        count += nfa.Match(word.substr(0, length));
+      }
+      EXPECT_EQ(qdfa.CountMatchingPrefixes(word), count)
           << K << " components, weight " << static_cast<int>(weight)
           << ", expression \"" << expression << "\", word \"" << word << "\"";
     }

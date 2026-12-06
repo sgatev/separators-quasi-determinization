@@ -71,5 +71,12 @@ except Vectorscan or Hyperscan and PCRE2 for `bench`, which are taken from the s
   that component `i` reads its boundary with one shift and one mask instead of a loop over
   `X_i`. A separator state in several boundaries has a bit in each field, so `Σᵢ |X_i| ≤ 64`
   is required. This made the traversal 1.2 to 2.8 times faster, most for many components.
+- `BoundaryQdfa` matches with a table that composes `tau` and `eta`: `steps[σ][row << |X_i| |
+  mask]` is the value of `tau` on `eta(row, mask)` and `σ`, so a symbol costs one dependent
+  look-up per component instead of two. Each entry also records whether `eta(row, mask)` is
+  final, so counting matching prefixes needs no separate look-up of final states. The table
+  has `|Σ|` entries per entry of `eta`, plus a position for the start state. The construction
+  and its counts are unchanged. This made matching 1.1 to 1.7 times faster, most for counting
+  prefixes with many components.
 - The per-component algorithm computes the `eta` entries once per distinct result of `tau`,
   instead of once per (quasi-state, symbol) pair. The constructed device is unchanged.

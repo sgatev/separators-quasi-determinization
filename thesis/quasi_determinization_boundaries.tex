@@ -178,7 +178,12 @@ $\rho_i$ are tabulated in this representation. On a machine with words of $w$ bi
 takes $\mathcal{O}(\lceil W / w \rceil)$ time, and if no field spans two words, the
 look-up of $\eta_i^b$ reads $x \cap X_i$ with one shift and one mask. A word of length $n$ is
 therefore processed in $\mathcal{O}(n k \lceil W / w \rceil)$ time, which is
-$\mathcal{O}(kn)$ if $W \leq w$.
+$\mathcal{O}(kn)$ if $W \leq w$. Each component still performs two dependent look-ups per
+symbol, one in the table of $\tau_i$ and one in the table of $\eta_i^b$. They can be
+composed into one table that maps a row $t$ of $\eta_i^b$, a subset $e \subseteq X_i$ and a
+symbol $\sigma$ to the value of $\tau_i$ and $\rho_i$ on $\eta_i^b(t, e)$ and $\sigma$. The
+composed table has $|\Sigma|$ entries for every entry of $\eta_i^b$, and with it a symbol
+costs one look-up per component.
 
 For finite-state automata constructed from regular expressions, the boundaries obtained by
 applying \Cref{alg:thompson_separator} repeatedly are small. Every sub-automaton shares

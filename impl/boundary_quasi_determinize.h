@@ -85,6 +85,17 @@ class BoundaryQdfa {
     uint64_t rho;
   };
 
+  // An entry of the matching table: tau(eta(row, mask), sigma), with the
+  // finality of eta(row, mask).
+  struct Step {
+    // The row of the eta table of the value of tau, shifted by |X_i|.
+    uint32_t row_position;
+    // Whether eta(row, mask) is final.
+    uint32_t final;
+    // rho of the value of tau, as in TauEntry.
+    uint64_t rho;
+  };
+
   struct Component {
     // |X_i|, and the position of the field of X_i in the separator state.
     // The field of an empty boundary is at position 0.
@@ -96,6 +107,14 @@ class BoundaryQdfa {
     std::vector<bool> final_states;
     // eta[row << |X_i| | compressed mask].
     std::vector<uint32_t> eta;
+    // The matching table, which folds eta into tau so that a symbol costs one
+    // dependent look-up: steps[sigma * positions + (row << |X_i| | mask)] is
+    // the step from eta(row, mask) on sigma. Position eta.size() stands for
+    // the start state. final_positions[position] is the finality of its state.
+    uint32_t positions = 0;
+    uint32_t start_position = 0;
+    std::vector<Step> steps;
+    std::vector<bool> final_positions;
     // Number of distinct quasi-states (explored states and tau results).
     uint32_t quasi_states_count = 0;
     // Number of entries of tau with nonempty values.
@@ -136,41 +155,64 @@ class BoundaryQdfa {
   }
 
   // Returns whether input is accepted, or with kCount the number of nonempty
-  // prefixes of input that are accepted.
+  // prefixes of input that are accepted. A step reads the finality of the
+  // state it leaves, so the count lags by one symbol and is corrected at the
+  // end.
   template <bool kCount>
   uint64_t Traverse(const std::string_view input) const {
-    std::array<uint32_t, K> state;
+    std::array<uint32_t, K> position;
     for (int i = 0; i < K; i++) {
-      state[i] = components_[i].start_state;
+      position[i] = components_[i].start_position;
     }
     uint64_t count = 0;
     for (char symbol : input) {
       const int symbol_index = symbol_index_[static_cast<unsigned char>(symbol)];
       if (symbol_index < 0) {
-        return count;
+        if constexpr (!kCount) {
+          return 0;
+        }
+        break;
       }
-      std::array<TauEntry, K> tau;
+      std::array<uint32_t, K> row_position;
       uint64_t separator = 0;
-      for (int i = 0; i < K; i++) {
-        tau[i] = components_[i].tau[state[i] * alphabet_size_ + symbol_index];
-        separator |= tau[i].rho;
-      }
+      uint32_t final = 0;
       for (int i = 0; i < K; i++) {
         const Component& component = components_[i];
-        state[i] = component.eta[(static_cast<size_t>(tau[i].row)
-                                  << component.boundary_size) |
-                                 component.Compress(separator)];
+        const Step& step =
+            component.steps[static_cast<size_t>(symbol_index) *
+                                component.positions +
+                            position[i]];
+        row_position[i] = step.row_position;
+        separator |= step.rho;
+        final |= step.final;
+      }
+      for (int i = 0; i < K; i++) {
+        position[i] = row_position[i] | components_[i].Compress(separator);
       }
       if constexpr (kCount) {
-        count += IsFinal(state);
+        count += final;
       }
     }
-    return kCount ? count : IsFinal(state);
+    if constexpr (!kCount) {
+      return IsFinal(position);
+    }
+    // No step leads to the start position, so it remains only if no symbol
+    // was read.
+    if (position[0] == components_[0].start_position) {
+      return 0;
+    }
+    // The first step counted the start state, and the last state is not yet
+    // counted.
+    std::array<uint32_t, K> start;
+    for (int i = 0; i < K; i++) {
+      start[i] = components_[i].start_position;
+    }
+    return count - IsFinal(start) + IsFinal(position);
   }
 
-  bool IsFinal(const std::array<uint32_t, K>& state) const {
+  bool IsFinal(const std::array<uint32_t, K>& position) const {
     for (int i = 0; i < K; i++) {
-      if (components_[i].final_states[state[i]]) {
+      if (components_[i].final_positions[position[i]]) {
         return true;
       }
     }
@@ -370,6 +412,31 @@ ABSL_MUST_USE_RESULT BoundaryQdfa<K> QuasiDeterminizeParts(
       }
     }
     component.quasi_states_count = quasi_states.size();
+
+    // The matching table.
+    const uint32_t alphabet_size = qdfa.alphabet_size_;
+    component.positions = component.eta.size() + 1;
+    component.start_position = component.eta.size();
+    component.steps.resize(static_cast<size_t>(alphabet_size) *
+                           component.positions);
+    component.final_positions.resize(component.positions);
+    auto fill = [&](uint32_t position, uint32_t state) {
+      const bool final = component.final_states[state];
+      component.final_positions[position] = final;
+      for (uint32_t s = 0; s < alphabet_size; s++) {
+        const typename BoundaryQdfa<K>::TauEntry& tau =
+            component.tau[state * alphabet_size + s];
+        assert((static_cast<uint64_t>(tau.row) << boundary.size()) <
+               uint32_null);
+        component.steps[static_cast<size_t>(s) * component.positions +
+                        position] = {tau.row << boundary.size(), final,
+                                     tau.rho};
+      }
+    };
+    for (uint32_t position = 0; position < component.eta.size(); position++) {
+      fill(position, component.eta[position]);
+    }
+    fill(component.start_position, component.start_state);
   }
   return qdfa;
 }
