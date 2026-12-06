@@ -52,5 +52,12 @@ Requires Bazel 7 or later (Bzlmod); dependencies come from the Bazel Central Reg
   are computed from the transitions (`ComputeBoundaries`). Separator states are bit masks
   over `X` (`|X| ≤ 64`), and `η_i` is a table of `2^{|X_i|}` entries per row. `main` runs it for
   2 to 16 components; the tests compare it with the NFA for 2 to 8 components.
+- `owner_quasi_determinize.h`: the construction with parts (thesis §3.7). Quasi-states record
+  only the active states (`ActiveStates`: the final state and the sources of transitions
+  labelled with symbols), and every active separator state is owned by one component
+  (`ComputeOwnedParts`). It shares the tables and the traversal with the construction with
+  boundaries (`QuasiDeterminizeParts`, `BoundaryQdfa`). `main` runs it next to the construction
+  with boundaries and prints, for both, the numbers of reachable quasi-states per component
+  (`ReachableQuasiStatesCount`); the tests compare it with the NFA for 2 to 8 components.
 - The per-component algorithm computes the `eta` entries once per distinct result of `tau`,
   instead of once per (quasi-state, symbol) pair. The constructed device is unchanged.

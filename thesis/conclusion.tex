@@ -66,6 +66,33 @@ $\mathcal{O}(\sum_{i=1}^k (|\Sigma| + 2^{|X_i|}) |Q| 2^{m_i + |X_i|})$ time
 the number of components grows. For $(0|1)*.0.(0|1)^{20}$ and $16$ components, the
 construction produces $185$ quasi-states (\Cref{tbl:boundary_comparison}).
 
+\paragraph{Parts.}
+Only the active states (the final states and the sources of transitions labelled with
+symbols) influence the future of a set of reached states. Restricting the quasi-states of the $i$-th
+component to a part $P_i \subseteq \mathcal{B}(Q_i)$ that contains the active states of $Q_i$
+gives an equivalent quasi-deterministic finite-state automaton, provided that the parts cover
+the active states and a separator state with a transition labelled with a symbol into $Q_i$
+belongs to $P_i$ (\Cref{lem:parts_invariant}). The bounds become $\min(2^{|P_i|}, 2^{m_i +
+|X_i|})$ (\Cref{thm:quasidet_parts}). Pairwise disjoint parts exist if and only if no separator
+state has transitions labelled with symbols into two components, which holds for all automata
+constructed from regular expressions; then $\sum_{i=1}^k |P_i| = |Q^{act}|$
+(\Cref{prop:owner_parts}). For $(0|1)*.0.(0|1)^{20}$ and $16$ components, the construction
+produces $43$ quasi-states (\Cref{tbl:parts_comparison}).
+
+\paragraph{Lower bounds.}
+A quasi-deterministic finite-state automaton is a deterministic finite-state automaton on
+the tuples of its quasi-states. Hence the product of the numbers of reachable quasi-states
+of the components is at least the size $\nu$ of the minimal deterministic finite-state
+automaton, and some component has at least $\nu^{1/k}$ of them (\Cref{thm:quasidet_lower}).
+For the languages $L_n = \Sigma^* a \Sigma^{n-1}$ with $\nu = 2^n$, the construction with
+boundaries has between $k \, 2^{n/k}$ and $4k \, 2^{n/k}$ quasi-states, so it is optimal up
+to a factor of $4$, and the construction with parts is optimal up to a factor of $1 + 1/k$
+if $k$ divides $n$ (\Cref{prop:lastA_parts}). In the experiments, the product of the numbers
+of reachable quasi-states of the construction with parts equals $\nu$ for every $k$. With $\Theta(n / \log n)$ components it has $\mathcal{O}(n^2 / \log n)$
+quasi-states, and polynomial size requires $\Omega(n / \log n)$ components. Without
+boundaries, the factor $2^{|X|}$ is attained, and the same separators lead to
+$2^{\Omega(\sqrt{n})}$ quasi-states (\Cref{prop:lastA_upper}).
+
 \paragraph{Transducers.}
 The same approach applies to trimmed functional $k$-separated finite-state transducers
 whose function has bounded variation. Here, quasi-states carry pending outputs, and the
@@ -89,12 +116,15 @@ correctness, the completion lemmas, the equivalence of quasi-deterministic and
 deterministic finite-state automata, the complexity bounds of the traversal algorithms
 and of \Cref{alg:quasi_det_sfsa_components}, including the refined bounds in terms of
 essential states (\Cref{lem:quasidet_essential,thm:quasidet_components_essential}) and
-the construction with boundaries (\Cref{lem:boundary_invariant,lem:boundary_essential,thm:quasidet_boundaries}), the
+the construction with boundaries (\Cref{lem:boundary_invariant,lem:boundary_essential,thm:quasidet_boundaries}),
+the construction with parts (\Cref{lem:parts_invariant,lem:parts_size,thm:quasidet_parts,prop:owner_parts}),
+the lower bounds of \Cref{thm:quasidet_lower,prop:lastA_quotients,cor:quasidet_lower_lastA}
+except the bound on the sum, the
 iteration count of
 \Cref{alg:quasi_det_sfsa} together with the finite-state automata $\mathcal{A}_k$, and the
 separators of \Cref{alg:thompson_separator} and of its symbol-balanced variant together with
 \Cref{cor:quasidet_regex}. It does not cover \Cref{prop:essential_dfa},
-\Cref{prop:thompson_series_parallel}, the results cited
+\Cref{prop:thompson_series_parallel}, \Cref{prop:lastA_upper,prop:lastA_parts}, the results cited
 from the literature (\Cref{thm:rabin_scott,thm:thompson,thm:choffrut_mohri}), and the
 correctness of the pseudocode of the construction algorithms line by line. The
 algorithms are modelled by the sequences of states they process.
@@ -120,7 +150,18 @@ rules.
 quasi-states that no reachable state uses. These could be removed afterwards by a
 traversal of the reachable states, but such a traversal again processes as many states as
 the deterministic finite-state automaton has. Bounding the number of unused quasi-states,
-or avoiding them without enumerating global states, remains open.
+or avoiding them without enumerating global states, remains open. With parts, the
+construction produced no unused quasi-states for the expressions $(0|1)*.0.(0|1)^n$, but it
+did for $(a.b.c...)$, and it is not known which separators guarantee this.
+
+\paragraph{Balanced parts.}
+For $(0|1)*.0.(0|1)^n$, the construction with parts attains the product bound of
+\Cref{thm:quasidet_lower} exactly, and its distance from the bound on the sum is caused by
+components of different sizes. The symbol-balanced variant of \Cref{alg:thompson_separator}
+only guarantees that no component has more than about two thirds of the essential states. For
+$(0|1)*.0.(0|1)^{20}$ and $2$ components, the parts have $28$ and $16$ states. Separators that balance the sizes $|P_i|$ of the parts, or
+rather the numbers of reachable quasi-states, would bring the construction closer to the lower
+bound.
 
 \paragraph{Other separators.}
 For finite-state automata constructed from regular expressions, the implementation

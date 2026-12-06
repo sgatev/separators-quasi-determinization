@@ -10,6 +10,7 @@ cc_binary(
         ":eager_quasi_determinize",
         ":epsilon",
         ":nfa",
+        ":owner_quasi_determinize",
         ":parser",
         ":qdfa",
         ":quasi_determinize",
@@ -285,6 +286,7 @@ cc_library(
         "@absl//absl/algorithm:container",
         "@absl//absl/base:core_headers",
         "@absl//absl/container:flat_hash_map",
+        "@absl//absl/container:flat_hash_set",
     ],
 )
 
@@ -324,6 +326,32 @@ cc_test(
     srcs = ["separator_test.cc"],
     deps = [
         ":nfa",
+        ":separator",
+        ":test_util",
+        "@gtest",
+        "@gtest//:gtest_main",
+    ],
+)
+
+cc_library(
+    name = "owner_quasi_determinize",
+    hdrs = ["owner_quasi_determinize.h"],
+    deps = [
+        ":boundary_quasi_determinize",
+        ":nfa",
+        ":separator",
+        ":types",
+        "@absl//absl/base:core_headers",
+    ],
+)
+
+cc_test(
+    name = "owner_quasi_determinize_test",
+    srcs = ["owner_quasi_determinize_test.cc"],
+    deps = [
+        ":boundary_quasi_determinize",
+        ":nfa",
+        ":owner_quasi_determinize",
         ":separator",
         ":test_util",
         "@gtest",

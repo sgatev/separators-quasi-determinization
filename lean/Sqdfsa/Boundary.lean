@@ -1,7 +1,7 @@
 import Sqdfsa.Essential
 
 /-!
-# Quasi-determinization with boundaries (thesis §3.5)
+# Quasi-determinization with boundaries (thesis §3.6)
 
 The quasi-states of `𝒜'` and `𝒜''` are subsets of `𝒞(Q_i) = Q_i ∪ X`, and `η_i` is tabulated
 for all `2^{|X|}` separator states. Component `i`, however, only interacts with the separator

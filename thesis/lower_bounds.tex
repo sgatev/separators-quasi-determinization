@@ -1,0 +1,220 @@
+\section{Lower bounds}
+\label{section:lower_bounds}
+
+The bounds of the previous sections are upper bounds. In this section we show that no
+quasi-deterministic finite-state automaton with $k$ components can be smaller than the
+$k$-th root of the minimal deterministic finite-state automaton, and that the constructions
+of this chapter attain this bound up to a constant factor on a standard family of
+languages.
+
+For a language $L \subseteq \Sigma^*$ and $w \in \Sigma^*$ let $w^{-1}L = \{ v \in \Sigma^*
+\mid wv \in L \}$ be the \emph{left quotient} of $L$ by $w$, and let
+\begin{equation*}
+  \nu(L) = |\{ w^{-1}L \mid w \in \Sigma^* \}|.
+\end{equation*}
+By the theorem of Myhill and Nerode, $\nu(L)$ is the number of states of the minimal
+deterministic finite-state automaton with a total transition function recognizing $L$
+\cite{hopcroft_motwani_ullman}. For a $k$-separated quasi-deterministic finite-state
+automaton $\mathcal{A} = \langle \Sigma, Q, X, s, F, \tau, \rho, \eta, \eta_x \rangle$ let
+\begin{equation*}
+  R_i = \{ \delta^*(s, w)^i \mid w \in \Sigma^* \} \subseteq Q_i
+\end{equation*}
+be the set of reachable quasi-states of the $i$-th component for $i \in \{ 1, 2, \ldots, k
+\}$.
+
+\begin{theorem}\label{thm:quasidet_lower}
+  Let $\mathcal{A} = \langle \Sigma, Q, X, s, F, \tau, \rho, \eta, \eta_x \rangle$ be a
+  $k$-separated quasi-deterministic finite-state automaton. Then
+  \begin{equation*}
+    \nu(\mathcal{L}_\mathcal{A}) \leq \prod_{i=1}^k |R_i| \leq \prod_{i=1}^k |Q_i|.
+  \end{equation*}
+  Consequently, $\max_i |R_i| \geq \nu(\mathcal{L}_\mathcal{A})^{1/k}$ and $\sum_{i=1}^k |R_i|
+  \geq k \, \nu(\mathcal{L}_\mathcal{A})^{1/k}$.
+\end{theorem}
+
+\begin{proof}
+  By induction on the length of $v$, $\delta^*(s, wv) = \delta^*(\delta^*(s, w), v)$ for $w,
+  v \in \Sigma^*$. Thus, $v \in w^{-1}\mathcal{L}_\mathcal{A}$ if and only if
+  $\delta^*(\delta^*(s, w), v)^i \in F_i$ for some $i \in \{ 1, 2, \ldots, k \}$, and the
+  left quotient $w^{-1}\mathcal{L}_\mathcal{A}$ depends only on the state $\delta^*(s, w)$.
+  Therefore, $\delta^*(s, w) \mapsto w^{-1}\mathcal{L}_\mathcal{A}$ is a well-defined
+  function from $\{ \delta^*(s, w) \mid w \in \Sigma^* \}$ onto $\{
+  w^{-1}\mathcal{L}_\mathcal{A} \mid w \in \Sigma^* \}$. Its domain is a subset of $\prod_{i=1}^k
+  R_i$, and $R_i \subseteq Q_i$. This shows the first claim. The second follows from
+  $\prod_{i=1}^k |R_i| \leq (\max_i |R_i|)^k$ and the third from the inequality of
+  arithmetic and geometric means.
+\end{proof}
+
+The theorem applies to every $k$-separated quasi-deterministic finite-state automaton, in
+particular to $\mathcal{A}'$, $\mathcal{A}''$ and $\mathcal{A}^b$, and it does not depend on
+the separator or on the finite-state automaton the device is constructed from. A separator
+splitting a finite-state automaton into two components can therefore reduce the size of
+the largest component at most to the square root of the size of the minimal deterministic
+finite-state automaton.
+
+Let $\Sigma = \{ a, b \}$ and $n > 0$. We consider the language
+\begin{equation*}
+  L_n = \Sigma^* a \Sigma^{n-1}
+\end{equation*}
+of the words whose $n$-th symbol from the end is $a$. The expressions $(0|1)*.0.(0|1)^n$
+of \Cref{section:comparison_result} describe $L_{n+1}$ for $a = 0$ and $b = 1$. Let
+$\mathcal{B}_n = \langle \Sigma, Q, S, F, \Delta \rangle$ where $Q = \{ q_0, q_1, \ldots,
+q_n \}$, $S = \{ q_0 \}$, $F = \{ q_n \}$ and
+\begin{align*}
+  \Delta = {} & \{ \langle q_0, \sigma, q_0 \rangle \mid \sigma \in \Sigma \} \cup \{
+  \langle q_0, a, q_1 \rangle \}\\
+  & \cup \{ \langle q_{j-1}, \sigma, q_j \rangle \mid j \in \{ 2, 3, \ldots, n \},
+  \sigma \in \Sigma \}.
+\end{align*}
+Up to the names of the states and symbols, $\mathcal{B}_n$ is the finite-state automaton of
+\Cref{fig:worst_case_det} with $n + 1$ states.
+
+\begin{proposition}\label{prop:lastA_reach}
+  Let $w \in \Sigma^*$. Then $Reach(w) = \{ q_0 \} \cup \{ q_j \mid 1 \leq j \leq \min(n,
+  |w|), \text{the $j$-th symbol from the end of $w$ is $a$} \}$ in $\mathcal{B}_n$.
+  Consequently, $\mathcal{L}_{\mathcal{B}_n} = L_n$, and for every $Y \subseteq \{ q_1, q_2,
+  \ldots, q_n \}$ there exists $w \in \Sigma^n$ with $Reach(w) = \{ q_0 \} \cup Y$.
+\end{proposition}
+
+\begin{proof}
+  The loops on $q_0$ show $q_0 \in Reach(w)$. For $j \geq 1$, every path from $q_0$ to
+  $q_j$ stays in $q_0$, takes the transition $\langle q_0, a, q_1 \rangle$ and then exactly
+  $j - 1$ further transitions, which accept every symbol. Thus, $\langle q_0, w, q_j
+  \rangle \in \Delta^*$ if and only if $w = uav$ for $u, v \in \Sigma^*$ with $|v| = j - 1$.
+  The second claim is the case $j = n$. For the third, let $w = \sigma_1 \sigma_2 \ldots
+  \sigma_n$ with $\sigma_{n-j+1} = a$ if $q_j \in Y$ and $\sigma_{n-j+1} = b$ otherwise.
+\end{proof}
+
+\begin{proposition}\label{prop:lastA_quotients}
+  $\nu(L_n) = 2^n$.
+\end{proposition}
+
+\begin{proof}
+  Let $u, v \in \Sigma^n$ with $u \neq v$, and let the $j$-th symbols from the end of $u$
+  and $v$ differ for some $j \in \{ 1, 2, \ldots, n \}$, say $a$ in $u$ and $b$ in $v$.
+  Then the $n$-th symbol from the end of $ub^{n-j}$ is $a$ and that of $vb^{n-j}$ is $b$.
+  Thus, $b^{n-j} \in u^{-1}L_n \setminus v^{-1}L_n$, and the $2^n$ words of length $n$ have
+  pairwise different left quotients. Conversely, by \Cref{prop:lastA_reach} the left
+  quotient $w^{-1}L_n$ depends only on $Reach(w)$ in $\mathcal{B}_n$, and there are $2^n$
+  such sets.
+\end{proof}
+
+\begin{corollary}\label{cor:quasidet_lower_lastA}
+  Every $k$-separated quasi-deterministic finite-state automaton recognizing $L_n$ has a
+  component with $|R_i| \geq 2^{n/k}$, and $\sum_{i=1}^k |R_i| \geq k \, 2^{n/k}$.
+\end{corollary}
+
+\begin{proof}
+  Follows from \Cref{thm:quasidet_lower,prop:lastA_quotients}.
+\end{proof}
+
+We now show that the constructions of this chapter attain these bounds. Let $1 \leq k \leq
+n$ and $0 = c_0 < c_1 < \ldots < c_k = n$ with $c_i - c_{i-1} \in \{ \lfloor n/k \rfloor,
+\lceil n/k \rceil \}$ for $i \in \{ 1, 2, \ldots, k \}$. Let
+\begin{align*}
+  X &= \{ q_{c_i} \mid 0 < i < k \},\\
+  Q_i &= \{ q_j \mid c_{i-1} \leq j \leq c_i \} \setminus X,\\
+  X_i &= \{ q_{c_{i-1}}, q_{c_i} \} \cap X
+\end{align*}
+for $i \in \{ 1, 2, \ldots, k \}$. Every transition of $\mathcal{B}_n$ connects $q_{j-1}$ and
+$q_j$ for some $j$, or is a loop on $q_0$. Hence a transition with a state in $Q_i$ has both
+states in $\{ q_j \mid c_{i-1} \leq j \leq c_i \} = Q_i \cup X_i$. Therefore, $X$ is a
+separator in $\mathcal{B}_n$, the sets $X_1, X_2, \ldots, X_k$ are boundaries, and
+$|\mathcal{B}(Q_i)| = c_i - c_{i-1} + 1 \leq \lceil n/k \rceil + 1$. If $c_i - c_{i-1} = 1$,
+then $Q_i$ is empty, which is allowed by the remark after the definition of a $k$-separated
+finite-state automaton.
+
+\begin{proposition}\label{prop:lastA_upper}
+  Let $\mathcal{B}_n^b$ be the $k$-separated quasi-deterministic finite-state automaton of
+  \Cref{section:quasi_determinization_boundaries} for $\mathcal{B}_n$ and the boundaries
+  above. Then
+  \begin{equation*}
+    k \, 2^{n/k} \leq \sum_{i=1}^k |R_i| \leq \sum_{i=1}^k |U_i^b \cup T_i^b| \leq 4k \,
+    2^{n/k}.
+  \end{equation*}
+\end{proposition}
+
+\begin{proof}
+  The first inequality is \Cref{cor:quasidet_lower_lastA}, since $\mathcal{L}_{\mathcal{B}_n^b}
+  = L_n$ by \Cref{lem:boundary_invariant,prop:lastA_reach}. The second holds since $R_i
+  \subseteq U_i^b$. All elements of $U_i^b \cup T_i^b$ are subsets of $\mathcal{B}(Q_i)$, so
+  $|U_i^b \cup T_i^b| \leq 2^{|\mathcal{B}(Q_i)|} \leq 2^{\lceil n/k \rceil + 1} \leq 4 \cdot
+  2^{n/k}$.
+\end{proof}
+
+Thus, for every $k$, the construction with boundaries is optimal for $L_n$ up to a factor of
+$4$ among all $k$-separated quasi-deterministic finite-state automata. The construction with
+parts (\Cref{section:quasi_determinization_parts}) reduces this factor. Every state of
+$\mathcal{B}_n$ is active. For $0 < i < k$, the only transition labelled with a symbol from
+$q_{c_i}$ leads to $q_{c_i + 1}$, which belongs to $Q_{i+1}$ or to $X$, and $q_{c_i} \in
+X_{i+1}$. As in the proof of \Cref{prop:owner_parts}, the owners $o(q_{c_i}) = i + 1$ give the
+pairwise disjoint parts
+\begin{align*}
+  P_i &= \{ q_j \mid c_{i-1} \leq j < c_i \} \text{ for } i \in \{ 1, 2, \ldots, k - 1 \},\\
+  P_k &= \{ q_j \mid c_{k-1} \leq j \leq n \}.
+\end{align*}
+
+\begin{proposition}\label{prop:lastA_parts}
+  Let $\mathcal{B}_n^p$ be the $k$-separated quasi-deterministic finite-state automaton of
+  \Cref{section:quasi_determinization_parts} for $\mathcal{B}_n$, the boundaries and the parts
+  above. Then
+  \begin{equation*}
+    k \, 2^{n/k} \leq \sum_{i=1}^k |R_i| \leq \sum_{i=1}^k |U_i^p \cup T_i^p| \leq (k + 1)
+    \, 2^{\lceil n/k \rceil}.
+  \end{equation*}
+  In particular, if $k$ divides $n$, then $\mathcal{B}_n^p$ is optimal up to a factor of $1 +
+  1/k$.
+\end{proposition}
+
+\begin{proof}
+  The first two inequalities hold as in the proof of \Cref{prop:lastA_upper}, with
+  \Cref{lem:parts_invariant} in place of \Cref{lem:boundary_invariant}. By
+  \Cref{lem:parts_size}, all elements of $U_i^p \cup T_i^p$ are subsets of $P_i$. Since $|P_i|
+  = c_i - c_{i-1} \leq \lceil n/k \rceil$ for $i < k$ and $|P_k| = c_k - c_{k-1} + 1 \leq
+  \lceil n/k \rceil + 1$, the sum is at most $(k - 1) 2^{\lceil n/k \rceil} + 2 \cdot
+  2^{\lceil n/k \rceil}$.
+\end{proof}
+
+For $n \geq 2$ and $k
+= \lceil n / \lceil \log_2 n \rceil \rceil$ we have $\lceil n/k \rceil \leq \lceil \log_2 n
+\rceil < \log_2 n + 1$, so every component has fewer than $4n$ quasi-states, and
+$\mathcal{B}_n^b$ has $\mathcal{O}(n^2 / \log n)$ quasi-states in total, compared with the
+$2^n$ states of the minimal deterministic finite-state automaton. By
+\Cref{cor:quasidet_lower_lastA}, polynomial size requires $k \, 2^{n/k}$ to be polynomial in
+$n$, that is, $k = \Omega(n / \log n)$ components. For this family, the traversal of
+\Cref{alg:qdfsa_traversal} therefore performs $\Omega(n / \log n)$ look-ups per symbol
+whenever the tables have polynomial size. This mirrors the trade-off of the algorithm of
+Myers \cite{myers}, which splits the finite-state automaton of a regular expression into
+modules of $\mathcal{O}(\log n)$ states.
+\bigbreak
+The factor $2^{|X|}$ in the bounds for $\mathcal{A}'$ and $\mathcal{A}''$ is attained as
+well. Let $k \geq 2$ and $i \in \{ 2, 3, \ldots, k \}$. Then $q_0 \in Q_1$, so $q_0 \not\in
+\mathcal{C}(Q_i)$, and by \Cref{prop:lastA_reach} every subset of $\mathcal{C}(Q_i)$ is of
+the form $Reach(w) \cap \mathcal{C}(Q_i)$. By \Cref{lem:quasidet_invariant}, these are the
+quasi-states $\delta^*(s, w)^i$ of $\mathcal{A}'$, and by \Cref{lem:quasidet_components}
+those of $\mathcal{A}''$. Hence $|Q_i'| = 2^{|Q_i| + |X|}$, and $|U_i| \geq 2^{|Q_i| + |X|}$.
+Every state of $\mathcal{B}_n$ is essential, so $m_i = |Q_i|$ and the bounds of
+\Cref{lem:quasidet_essential} are attained too. Since $|X| = k - 1$ and $|Q_i| \geq \lfloor
+n/k \rfloor - 1$, each of these components has at least $2^{n/k + k - 3} \geq 2^{2\sqrt{n} -
+3}$ quasi-states for every $k \geq 2$. With these separators, the constructions without
+boundaries thus need $2^{\Omega(\sqrt{n})}$ quasi-states, while the construction with
+boundaries needs $\mathcal{O}(n^2 / \log n)$.
+\bigbreak
+The finite-state automata constructed from the expressions $(0|1)*.0.(0|1)^n$ by
+\Cref{thm:thompson} recognize $L_{n+1}$, but contain more states than $\mathcal{B}_{n+1}$,
+and the separators of \Cref{alg:thompson_separator} are not chosen with respect to $L_{n+1}$.
+For $(0|1)*.0.(0|1)^{20}$, \Cref{cor:quasidet_lower_lastA} with $n = 21$ requires at least
+$2897$, $153$, $50$ and $40$ quasi-states for $k = 2, 4, 8, 16$. The construction with
+boundaries produces $98685$, $997$, $297$ and $185$ (\Cref{tbl:boundary_comparison}), and the
+construction with parts produces $16512$, $232$, $56$ and $43$ (\Cref{tbl:parts_comparison}).
+For $\mathcal{A}^b$, the excess has three sources: the quasi-states record inactive states and
+record boundary states in several components, $U_i^b$ contains quasi-states that are not
+components of reachable states, and the components differ in size. For $k = 16$, for
+example, the components of $\mathcal{A}^b$ have $131$ reachable quasi-states in total, and the
+product of their numbers is about $2^{46}$, whereas \Cref{thm:quasidet_lower} only requires
+$2^{21}$. For $\mathcal{A}^p$, the first two sources disappear in this example. Every
+quasi-state in $U_i^p$ is a component of a reachable state, and for every number of components
+in the experiments the product $\prod_{i=1}^k |R_i|$ is exactly $2^{21}$, so the bound of
+\Cref{thm:quasidet_lower} is attained. The remaining excess is due to the sizes of the
+components alone. For $k = 2$ they have $16384 = 2^{14}$ and $128 = 2^7$ reachable
+quasi-states, whereas the bound $k \, 2^{n/k}$ assumes $2^{10.5}$ each.

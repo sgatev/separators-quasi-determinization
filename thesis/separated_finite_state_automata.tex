@@ -243,7 +243,7 @@ The states of a deterministic finite-state automaton $\mathcal{A'} = \langle \Si
 Q', s, F', \delta \rangle$ derived by applying the construction described in
 \Cref{thm:rabin_scott} are subsets of the states of the source finite-state automaton
 $\mathcal{A} = \langle \Sigma, Q, S, F, \Delta \rangle$. Thus, $|\delta| \leq |Q'|
-\times |\Sigma| = 2^{|Q|} \times |\Sigma|$. In fact, the worst-case bound is attained
+\times |\Sigma| = 2^{|Q|} \times |\Sigma|$. In fact, the worst-case bound is attained up to a factor of $2$
 for some finite-state automata (\Cref{fig:worst_case_det}). Based on
 \Cref{prop:small_delta}, if $\mathcal{A}$ is $k$-separated, we could effectively
 simulate a deterministic state transition $p = \delta(q, \sigma)$ by decomposing the
@@ -279,7 +279,7 @@ after each traversal. This insight motivates the construction described below.
     \path[->] (s4) edge [dashed] node {} (sn);
   \end{tikzpicture}
   \caption{Finite-state automaton with $n$ states that produces a deterministic
-    finite-state automaton with $2^n$ states when applied the construction described
+    finite-state automaton with $2^{n-1}$ states when applied the construction described
     in \Cref{thm:rabin_scott}.}
   \label{fig:worst_case_det}
 \end{figure}

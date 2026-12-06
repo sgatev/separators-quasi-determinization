@@ -22,9 +22,11 @@ set of states `X` whose removal splits the rest into components `Q_1, …, Q_k`
 with no transitions between them. For such automata, a _quasi-deterministic_
 automaton keeps one deterministic quasi-state per component and synchronizes the
 components through the separator. It processes a word in `O(k)` time per symbol
-and needs at most `2^{m_i + |X_i|}` quasi-states in its `i`-th component, where
-`m_i` counts the essential states of `Q_i` and `X_i` is its boundary. The same
-approach applies to functional finite-state transducers of bounded variation.
+and needs at most `2^{|P_i|}` quasi-states in its `i`-th component, where the
+parts `P_i` split the final states and the sources of non-ε transitions among
+the components. For regular expressions with `m` symbol occurrences, the `|P_i|`
+sum to at most `m + 1`. The same approach applies to functional finite-state
+transducers of bounded variation.
 
 ## Repository
 

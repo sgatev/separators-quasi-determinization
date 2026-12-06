@@ -1,0 +1,188 @@
+\section{Quasi-determinization with parts}
+\label{section:quasi_determinization_parts}
+
+The quasi-states of $\mathcal{A}^b$ record the projections $Reach(w) \cap \mathcal{B}(Q_i)$.
+They contain information that is not needed in two ways. First, a state influences the future
+of $Reach(w)$ only if it has a transition labelled with a symbol or is final. Second, a
+boundary state belongs to several bags, so whether it is reached is recorded in several
+components. In this section we restrict the quasi-states to sets of states that avoid both.
+
+\begin{definition}\label{def:active_states}
+  The set of \emph{active states} of a finite-state automaton $\mathcal{A} = \langle \Sigma,
+  Q, S, F, \Delta \rangle$ is
+  \begin{equation*}
+    Q^{act} = F \cup \{ q \in Q \mid \exists \sigma \in \Sigma \; \exists q' \in Q (\langle q,
+    \sigma, q' \rangle \in \Delta) \}.
+  \end{equation*}
+\end{definition}
+
+The essential states of \Cref{def:essential_states} are the targets of transitions labelled
+with symbols, and the active states are their sources. For $P \subseteq Q$ and $\sigma \in
+\Sigma$ we have $\hat{\Delta}_f(P, \{ \sigma \}) = \hat{\Delta}_f(P \cap Q^{act}, \{ \sigma
+\})$ and $P \cap F = P \cap Q^{act} \cap F$. Hence the left quotient $w^{-1}\mathcal{L}_\mathcal{A}$
+depends only on $Reach(w) \cap Q^{act}$.
+
+\begin{definition}\label{def:parts}
+  Let $X_1, X_2, \ldots, X_k$ be boundaries of a $k$-separated finite-state automaton
+  $\mathcal{A} = \langle \Sigma, Q, X, S, F, \Delta \rangle$. Sets $P_1, P_2, \ldots, P_k
+  \subseteq Q$ are \emph{parts} of $\mathcal{A}$ if and only if
+  \begin{itemize}
+    \item $Q_i \cap Q^{act} \subseteq P_i \subseteq \mathcal{B}(Q_i)$ for $i \in \{ 1, 2,
+      \ldots, k \}$,
+    \item $Q^{act} \subseteq \bigcup_{i=1}^k P_i$, and
+    \item for every $\langle x, \sigma, q \rangle \in \Delta$ with $x \in X$, $\sigma \in
+      \Sigma$ and $q \in Q_i$, we have $x \in P_i$.
+  \end{itemize}
+\end{definition}
+
+The bags $P_i = \mathcal{B}(Q_i)$ are parts. They cover $Q$, and a separator state with a
+transition into $Q_i$ belongs to $X_i$ by \Cref{def:boundaries}. The smallest parts contain
+only active states, and if possible each active separator state in only one of them.
+
+\begin{proposition}\label{prop:parts_feed}
+  Let $P_1, P_2, \ldots, P_k$ be parts of a $k$-separated finite-state automaton $\mathcal{A} =
+  \langle \Sigma, Q, X, S, F, \Delta \rangle$ and let $\langle y, \sigma, z \rangle \in \Delta$
+  with $\sigma \in \Sigma$ and $z \in Q_i$. Then $y \in P_i$.
+\end{proposition}
+
+\begin{proof}
+  By \Cref{def:boundaries}, $y \in Q_i \cup X_i$. If $y \in Q_i$, then $y \in Q_i \cap Q^{act}
+  \subseteq P_i$. Otherwise, $y \in X$ and $y \in P_i$ by the third condition of
+  \Cref{def:parts}.
+\end{proof}
+
+Let $P_1, P_2, \ldots, P_k$ be parts of a $k$-separated finite-state automaton $\mathcal{A} =
+\langle \Sigma, Q, X, S, F, \Delta \rangle$ with boundaries $X_1, X_2, \ldots, X_k$. The
+$k$-separated quasi-deterministic finite-state automaton $\mathcal{A}^p$ is obtained from
+$\mathcal{A}^b$ by replacing the bags with the parts in the start state and in the
+quasi-state extension functions:
+\begin{align*}
+  s^i &= \hat{\Delta}_\epsilon(S) \cap P_i,\\
+  \eta_i^p(t, x) &= (t \cap P_i) \cup (\hat{\Delta}_\epsilon(x \cap X_i) \cap P_i)
+\end{align*}
+for $t \subseteq \mathcal{C}(Q_i)$, $x \subseteq X$ and $i \in \{ 1, 2, \ldots, k \}$. The
+functions $\tau_i$, $\rho_i$ and $\eta_x$ are those of $\mathcal{A}'$. For the bags,
+$\mathcal{A}^p = \mathcal{A}^b$.
+
+\begin{lemma}\label{lem:parts_invariant}
+  Let $\mathcal{A}^p$ be constructed as above. Then
+  \begin{equation*}
+    \delta^{p*}(s, w)^i = Reach(w) \cap P_i
+  \end{equation*}
+  for $w \in \Sigma^*$ and $i \in \{ 1, 2, \ldots, k \}$, and $\mathcal{L}_{\mathcal{A}^p} =
+  \mathcal{L}_\mathcal{A}$.
+\end{lemma}
+
+\begin{proof}
+  We follow the proof of \Cref{lem:boundary_invariant}. For $w = \epsilon$ the statement holds
+  by definition of $s^i$. Let $w = u\sigma$ with $u \in \Sigma^*$ and $\sigma \in \Sigma$, let
+  $p = \delta^{p*}(s, u)$, and assume $p^r = Reach(u) \cap P_r$ for $r \in \{ 1, 2, \ldots, k
+  \}$. Then $\tau_r(p^r, \sigma) \subseteq Reach(w)$.
+
+  We first show that $\delta_x^p(p, \sigma) = Reach(w) \cap X$. The inclusion $\subseteq$
+  follows from the observation above. Let $x \in Reach(w) \cap X$. There exist $s' \in S$ and
+  $y, z \in Q$ such that $\langle s', u, y \rangle \in \Delta^*$, $\langle y, \sigma, z \rangle
+  \in \Delta$ and $\langle z, \epsilon, x \rangle \in \Delta^*$. Since $y \in Q^{act}$, there
+  exists $r$ such that $y \in P_r$, and thus $y \in p^r$. Since $x \in X \subseteq
+  \mathcal{C}(Q_r)$, $x \in \tau_r(p^r, \sigma) \cap X \subseteq \delta_x^p(p, \sigma)$.
+
+  Now, $\delta^{p*}(s, w)^i = (\tau_i(p^i, \sigma) \cap P_i) \cup
+  (\hat{\Delta}_\epsilon(\delta_x^p(p, \sigma) \cap X_i) \cap P_i)$. Both parts are contained
+  in $Reach(w) \cap P_i$. Conversely, let $q \in Reach(w) \cap P_i$ and let $y, z$ be as above
+  for $q$ in place of $x$. If $y \in P_i$, then $y \in p^i$ and $q \in \tau_i(p^i, \sigma)$.
+  Otherwise, if $q \in X$, then $q \in X_i$ since $P_i \subseteq \mathcal{B}(Q_i)$, and $q \in
+  \delta_x^p(p, \sigma) \cap X_i$. Otherwise, $q \in Q_i$. Since $y \not\in P_i$, by
+  \Cref{prop:parts_feed} $z \not\in Q_i$. By \Cref{prop:boundary_path}, there exists $x \in X_i$
+  such that $\langle z, \epsilon, x \rangle, \langle x, \epsilon, q \rangle \in \Delta^*$. Then
+  $x \in Reach(w) \cap X_i = \delta_x^p(p, \sigma) \cap X_i$, and $q \in
+  \hat{\Delta}_\epsilon(\delta_x^p(p, \sigma) \cap X_i)$.
+
+  Since $F \subseteq Q^{act}$ is covered by the parts, $Reach(w) \cap F \neq \emptyset$ if and
+  only if $\delta^{p*}(s, w)^i \cap F \neq \emptyset$ for some $i$. Therefore,
+  $\mathcal{L}_{\mathcal{A}^p} = \mathcal{L}_\mathcal{A}$.
+\end{proof}
+
+By \Cref{lem:boundary_invariant,lem:parts_invariant}, $\delta^{p*}(s, w)^i = \delta^{b*}(s,
+w)^i \cap P_i$. Hence every component of $\mathcal{A}^p$ has at most as many reachable
+quasi-states as the same component of $\mathcal{A}^b$.
+
+The per-component construction is the same as for $\mathcal{A}^b$. For $i \in \{ 1, 2,
+\ldots, k \}$ let $U_i^p$ be the smallest set such that $s^i \in U_i^p$ and
+$\eta_i^p(\tau_i(P, \sigma), x) \in U_i^p$ for $P \in U_i^p$, $\sigma \in \Sigma$ and $x
+\subseteq X_i$, and let $T_i^p = \{ \tau_i(P, \sigma) \cap P_i \mid P \in U_i^p, \sigma \in
+\Sigma \}$.
+
+\begin{lemma}\label{lem:parts_size}
+  Let $\mathcal{A}^p$ be constructed as above and $m_i = |Q_i \cap Q^\Sigma|$. Then every
+  element of $U_i^p \cup T_i^p$ is a subset of $P_i$ and of the form
+  $\hat{\Delta}_\epsilon(B \cup E) \cap P_i$ for $B \subseteq Q_i \cap Q^\Sigma$ and $E
+  \subseteq X_i$. Consequently, $|U_i^p|, |T_i^p| \leq \min(2^{|P_i|}, 2^{m_i + |X_i|})$.
+\end{lemma}
+
+\begin{proof}
+  The first statement holds by definition. Since $P_i \subseteq \mathcal{B}(Q_i)$, every element
+  of $U_i^p \cup T_i^p$ is of the form $\hat{\Delta}_\epsilon(Z) \cap \mathcal{B}(Q_i) \cap
+  P_i$, where $Z$ is $S$, $\hat{\Delta}_f(P, \{ \sigma \})$ or $\hat{\Delta}_f(P, \{ \sigma
+  \}) \cup x$ for $x \subseteq X_i$, and the second statement follows from the proof of
+  \Cref{lem:boundary_essential}.
+\end{proof}
+
+\begin{theorem}\label{thm:quasidet_parts}
+  Let $P_1, P_2, \ldots, P_k$ be parts of a $k$-separated finite-state automaton $\mathcal{A} =
+  \langle \Sigma, Q, X, S, F, \Delta \rangle$ with boundaries $X_1, X_2, \ldots, X_k$. Then a
+  $k$-separated quasi-deterministic finite-state automaton $\mathcal{A}^p$ with
+  $\mathcal{L}_{\mathcal{A}^p} = \mathcal{L}_\mathcal{A}$, whose $i$-th component consists of
+  tables of $\tau_i$ and $\rho_i$ with $|\Sigma| |U_i^p|$ entries and of $\eta_i^p$ with
+  $2^{|X_i|} |T_i^p|$ entries, can be constructed in
+  \begin{equation*}
+    \mathcal{O}(\sum_{i=1}^k (|\Sigma| + 2^{|X_i|}) |Q| \min(2^{|P_i|}, 2^{m_i + |X_i|}))
+  \end{equation*}
+  time.
+\end{theorem}
+
+\begin{proof}
+  As the proof of \Cref{thm:quasidet_boundaries}, with \Cref{lem:parts_size,lem:parts_invariant}
+  in place of \Cref{lem:boundary_essential,lem:boundary_invariant}.
+\end{proof}
+
+The bound $2^{m_i + |X_i|}$ counts every boundary state once for every bag that contains it.
+The bound $2^{|P_i|}$ counts only active states, and if the parts are pairwise disjoint, every
+active state only once. The following proposition characterizes when this is possible.
+
+\begin{proposition}\label{prop:owner_parts}
+  Let $X_1, X_2, \ldots, X_k$ be boundaries of a $k$-separated finite-state automaton
+  $\mathcal{A} = \langle \Sigma, Q, X, S, F, \Delta \rangle$. There exist pairwise disjoint
+  parts of $\mathcal{A}$ if and only if no separator state has transitions labelled with
+  symbols into two different sets $Q_i$ and $Q_j$. In this case, there exist parts with
+  $\sum_{i=1}^k |P_i| = |Q^{act}|$.
+\end{proposition}
+
+\begin{proof}
+  If $P_1, P_2, \ldots, P_k$ are pairwise disjoint parts and $x \in X$ has transitions labelled
+  with symbols into $Q_i$ and $Q_j$, then $x \in P_i \cap P_j$ by \Cref{prop:parts_feed}, so $i
+  = j$. Conversely, assign to every $x \in X \cap Q^{act}$ an owner $o(x)$: the index $i$ if $x$
+  has a transition labelled with a symbol into $Q_i$, and otherwise an index $i$ with $x \in
+  X_i$, which exists since the boundaries cover $X$. In the first case $x \in X_i$ by
+  \Cref{def:boundaries}. Let
+  \begin{equation*}
+    P_i = (Q_i \cap Q^{act}) \cup \{ x \in X \cap Q^{act} \mid o(x) = i \}.
+  \end{equation*}
+  Then $P_i \subseteq \mathcal{B}(Q_i)$, the sets $P_i$ cover $Q^{act}$, and the third
+  condition of \Cref{def:parts} holds by the choice of $o$. Every active state belongs to
+  exactly one of them, so $\sum_{i=1}^k |P_i| = |Q^{act}|$.
+\end{proof}
+
+For finite-state automata constructed by \Cref{thm:thompson}, every state has at most one
+transition labelled with a symbol, so the condition of \Cref{prop:owner_parts} holds for every
+separator. The active states are the final state and the sources of the transitions labelled
+with symbols, so the parts of \Cref{prop:owner_parts} distribute $|Q^{act}| \leq m + 1$
+states among the components, and $\mathcal{A}^p$ has at most $\sum_{i=1}^k 2^{|P_i|}$
+quasi-states. Separator states whose outgoing transitions are labelled with $\epsilon$ only do
+not belong to any part. These are the final states of the sub-automata cut out by
+\Cref{alg:thompson_separator}, and their start states unless the sub-automaton consists of a
+single transition. Such separator states still pass information between the components
+through $\rho_i$ and $\eta_i^p$, but they are not stored in the quasi-states.
+
+The quasi-deterministic finite-state automaton $\mathcal{A}^p$ processes words with the same
+traversal as $\mathcal{A}^b$, so a word of length $n$ is processed in the time stated at the
+end of \Cref{section:quasi_determinization_boundaries}. Only the tables are smaller.

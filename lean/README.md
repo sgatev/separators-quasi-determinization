@@ -140,6 +140,44 @@ File: `Boundary.lean`. `𝒜ᵇ` is a QDFA with the same quasi-state and separat
 same set as closing over `x ⊆ X_i`. As for `𝒜''`, the restricted tables are not built as a
 separate structure for `𝒜ᵇ`. The traversal cost with bit-vector unions is not formalized.
 
+### Quasi-determinization with parts
+
+File: `Parts.lean`. `𝒜ᵖ` is `𝒜ᵇ` with the bags replaced by parts in the start state and in
+`η_i`.
+
+| Thesis | Lean |
+|---|---|
+| Def. `active_states`: `Q^act` | `FSA.active`, `stepSet_inter_active` |
+| Def. `parts`; the bags are parts | `FSA.IsParts`, `isParts_bag` |
+| Prop. `parts_feed` | `FSA.IsParts.mem_of_delta` |
+| Construction `𝒜ᵖ`; `𝒜ᵇ` is `𝒜ᵖ` for the bags | `FSA.partsDet`, `partsDet_bag` |
+| Lemma `parts_invariant` | `FSA.deltaX_partsDet_reach`, `deltaStar_partsDet`, `partsDet_language` |
+| `𝒜ᵖ` has at most as many reachable quasi-states per component as `𝒜ᵇ` | `FSA.reach_partsDet_subset`, `natCard_reach_partsDet_le` |
+| `Uᵖ_i`, `Tᵖ_i`; reachable states have components in `Uᵖ_i` | `FSA.partsClosure`, `partsTauImage`, `deltaStar_mem_partsClosure` |
+| Lemma `parts_size`: `\|Uᵖ_i\|, \|Tᵖ_i\| ≤ min(2^{\|P_i\|}, 2^{m_i + \|X_i\|})` | `FSA.ncard_partsClosure_le`, `ncard_partsTauImage_le`, `ncard_partsClosure_le_kernels`, `ncard_partsTauImage_le_kernels` |
+| Thm. `quasidet_parts`: cost `O(Σᵢ(\|Σ\| + 2^{\|X_i\|})·\|Q\|·min(2^{\|P_i\|}, 2^{m_i + \|X_i\|}))` | `FSA.partsCost_le`, `partsCost_le_kernels` |
+| Prop. `owner_parts` | `FSA.ownerParts`, `ownerParts_isParts`, `ownerParts_disjoint`, `sum_ncard_ownerParts`, `eq_of_mem_disjoint_parts` |
+
+The two cost bounds are proved separately; their minimum follows. Prop. `lastA_parts` is not
+formalized.
+
+### Lower bounds
+
+File: `LowerBound.lean`. The bounds hold for every QDFA, and so for `𝒜'`, `𝒜''` and `𝒜ᵇ`.
+`ν(L)` is the number of left quotients `w⁻¹L` (Mathlib `Language.leftQuotient`), which is the
+size of the minimal DFA.
+
+| Thesis | Lean |
+|---|---|
+| Reachable quasi-states `R_i = {δ*(s, w)^i}` | `QDFA.reach` |
+| Thm. `quasidet_lower`: `ν(𝓛_A) ≤ ∏ᵢ \|R_i\|`, so `ν(𝓛_A) ≤ \|R_i\|^k` for some `i` | `QDFA.ncard_range_leftQuotient_le`, `QDFA.exists_le_pow_ncard_reach` |
+| `L_n = Σ* a Σ^{n-1}` (over `Bool`, `a = true`) | `lastA` |
+| Prop. `lastA_quotients`: `ν(L_n) ≥ 2^n` | `two_pow_le_ncard_leftQuotient_lastA` (via `leftQuotient_ofFn_injective`) |
+| Cor. `quasidet_lower_lastA`: `∏ᵢ \|R_i\| ≥ 2^n`, some `\|R_i\|^k ≥ 2^n` | `two_pow_le_prod_lastA`, `exists_two_pow_le_lastA` |
+
+The sum bound `Σᵢ |R_i| ≥ k·ν^{1/k}` (arithmetic–geometric mean inequality) and Prop.
+`lastA_upper` (the matching upper bound from `𝒜ᵇ`) are not formalized.
+
 
 ## Modelling choices
 

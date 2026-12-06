@@ -202,6 +202,56 @@ deterministic finite-state automaton has only $53$ states, more components do no
 boundaries have up to $4$ states, and the number of quasi-states grows with $k$. For the small expressions, the number of quasi-states grows slowly with $k$,
 since every component contributes at least its start and empty quasi-states.
 \bigbreak
+\Cref{tbl:parts_comparison} presents the construction of
+\Cref{section:quasi_determinization_parts} for the same separators and boundaries, with the
+pairwise disjoint parts of \Cref{prop:owner_parts}. Since $\eta_i^p(t, \emptyset) = t \cap
+P_i$, we have $T_i^p \subseteq U_i^p$, and the table shows $\sum_{i=1}^k |U_i^p|$. For the
+expressions $(0|1)*.0.(0|1)^n$, the last row of each block shows the lower bound $\lceil k \,
+2^{(n+1)/k} \rceil$ of \Cref{cor:quasidet_lower_lastA}.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{||c c c c c||}
+    \hline
+    Expression & $k = 2$ & $k = 4$ & $k = 8$ & $k = 16$ \\ [0.5ex]
+    \hline
+    $(a.b.c...)$ & 54 & 54 & 54 & 55 \\
+    \hline
+    $(a|b|c|...).(a|b|c|...)*$ & 4 & 8 & 16 & 32 \\
+    \hline
+    $(0|\epsilon).(1|\epsilon)...$ & 13 & 15 & 19 & 27 \\
+    \hline
+    $(0|1)*.0.(0|1)^{16}$ & 2112 & 104 & 36 & 35 \\
+     & 3 ms & 173 $\mu$s & 58 $\mu$s & 58 $\mu$s \\
+     lower bound & 725 & 77 & 35 & 34 \\
+    \hline
+    $(0|1)*.0.(0|1)^{20}$ & 16512 & 232 & 56 & 43 \\
+     & 32 ms & 405 $\mu$s & 88 $\mu$s & 71 $\mu$s \\
+     lower bound & 2897 & 153 & 50 & 40 \\
+    \hline
+  \end{tabular}
+  \caption{Number of quasi-states and, for the larger expressions, construction time of
+    quasi-deterministic finite-state automata with parts.}
+  \label{tbl:parts_comparison}
+\end{table}
+
+Compared with \Cref{tbl:boundary_comparison}, the parts reduce the number of quasi-states by a
+factor between $1.6$ and $28$, and the construction time by a factor between $2$ and $8$.
+The largest reduction is for $(a|b|c|...).(a|b|c|...)*$. There, the targets of the $26$ transitions of a union are
+pairwise different essential states, and $\mathcal{A}^b$ distinguishes quasi-states by the
+symbol that was read last. None of these targets is active, so $\mathcal{A}^p$ has only $2$
+quasi-states per component, as many as the minimal deterministic finite-state automaton has
+states. For the expressions $(0|1)*.0.(0|1)^n$, the parts of \Cref{prop:owner_parts} coincide
+with $\mathcal{B}(Q_i) \cap Q^{act}$, so no active state belongs to two bags. All quasi-states in $U_i^p$ are components of reachable
+states, and for every number of components $\prod_{i=1}^k |R_i| = 2^{n+1}$, which is the
+lower bound of \Cref{thm:quasidet_lower}. The construction is therefore within a factor of
+$1.03$ to $5.7$ of \Cref{cor:quasidet_lower_lastA}, and the remaining excess comes from the
+different sizes of the components. For $(a.b.c...)$, by contrast, $U_i^p$ contains
+quasi-states that are not components of reachable states: the components have between $29$ and
+$43$ reachable quasi-states in total.
+\bigbreak
 \Cref{tbl:throughput_comparison} presents the matching throughput, measured with the program
 \texttt{bench} of the implementation. All devices are converted to dense arrays, so that
 every look-up in a table is a single array access. The NFA is simulated with bit sets: for

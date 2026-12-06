@@ -15,3 +15,5 @@ import Sqdfsa.PerComponent
 import Sqdfsa.Essential
 import Sqdfsa.Boundary
 import Sqdfsa.Thompson
+import Sqdfsa.LowerBound
+import Sqdfsa.Parts

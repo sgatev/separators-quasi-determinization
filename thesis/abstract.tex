@@ -24,7 +24,13 @@ $\frac{2}{3}m + 1$ essential states in linear time. As a consequence, every regu
 expression can be quasi-determinized in $\mathcal{O}(|\Sigma| |Q| 2^{\frac{2}{3}m})$
 time, compared with up to $2^{m+1}$ states of the subset construction. Restricting each
 component to the separator states $X_i$ adjacent to it replaces $2^{|X|}$ by $2^{|X_i|}$ in
-these bounds, which makes many components practical. For trimmed
+these bounds, which makes many components practical. Recording only the active states (the
+final states and the sources of non-$\epsilon$ transitions), and each of them in only one
+component, replaces the exponents by sizes $|P_i|$ that sum to at most $m + 1$ for regular
+expressions. Conversely, no quasi-deterministic finite-state automaton with $k$ components can
+be smaller than the $k$-th root of the minimal deterministic finite-state automaton, and for
+the languages $\Sigma^* a \Sigma^{n-1}$ the construction with parts attains this bound up to a
+factor of $1 + 1/k$ when $k$ divides $n$. For trimmed
 functional $k$-separated finite-state transducers whose function has bounded variation,
 we construct an equivalent quasi-subsequential finite-state transducer.
 \bigbreak

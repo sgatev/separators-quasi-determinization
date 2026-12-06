@@ -1,5 +1,7 @@
 #include <algorithm>
+#include <array>
 #include <chrono>
+#include <cmath>
 #include <cinttypes>
 #include <initializer_list>
 #include <iostream>
@@ -17,6 +19,7 @@
 #include "eager_quasi_determinize.h"
 #include "epsilon.h"
 #include "nfa.h"
+#include "owner_quasi_determinize.h"
 #include "parser.h"
 #include "qdfa.h"
 #include "quasi_determinize.h"
@@ -164,6 +167,21 @@ void RunEagerQdfa(Nfa nfa, ThompsonDescription description,
 }
 
 template <int K>
+void PrintReachable(const BoundaryQdfa<K>& qdfa) {
+  const std::array<uint64_t, K> reachable = ReachableQuasiStatesCount<K>(qdfa);
+  uint64_t sum = 0;
+  double log2_product = 0;
+  std::cout << "reachable quasi-states:";
+  for (uint64_t count : reachable) {
+    std::cout << " " << count;
+    sum += count;
+    log2_product += std::log2(static_cast<double>(count));
+  }
+  std::cout << " (sum " << sum << ", product 2^" << log2_product << ")"
+            << std::endl;
+}
+
+template <int K>
 void RunBoundaryQdfa(Nfa nfa, ThompsonDescription description,
                      SeparatorWeight weight) {
   const SeparatedStates<K> separated_states =
@@ -175,19 +193,46 @@ void RunBoundaryQdfa(Nfa nfa, ThompsonDescription description,
   }
   std::cout << std::endl;
 
-  const Timer timer = MakeTimer("boundary QDFA construction");
   uint64_t iterations = 0;
-  const BoundaryQdfa<K> qdfa =
-      BoundaryQuasiDeterminize<K>(nfa, separated_states, &iterations);
-  std::cout << K << "-boundary-qdfa: " << qdfa.StatesCount() << " states, "
-            << qdfa.TransitionsCount() << " transitions, " << iterations
+  std::optional<BoundaryQdfa<K>> qdfa;
+  {
+    const Timer timer = MakeTimer("boundary QDFA construction");
+    qdfa = BoundaryQuasiDeterminize<K>(nfa, separated_states, &iterations);
+  }
+  std::cout << K << "-boundary-qdfa: " << qdfa->StatesCount() << " states, "
+            << qdfa->TransitionsCount() << " transitions, " << iterations
             << " iterations" << std::endl;
+  PrintReachable<K>(*qdfa);
+}
+
+// The construction with parts, where every active separator state is owned by
+// one component (OwnerQuasiDeterminize).
+template <int K>
+void RunOwnerQdfa(Nfa nfa, ThompsonDescription description,
+                  SeparatorWeight weight) {
+  const SeparatedStates<K> separated_states =
+      SeparateStates<K>(description, weight);
+  uint64_t iterations = 0;
+  std::optional<BoundaryQdfa<K>> qdfa;
+  {
+    const Timer timer = MakeTimer("owner QDFA construction");
+    qdfa = OwnerQuasiDeterminize<K>(nfa, separated_states, &iterations);
+  }
+  if (!qdfa) {
+    std::cout << K << "-owner-qdfa: no ownership" << std::endl;
+    return;
+  }
+  std::cout << K << "-owner-qdfa: " << qdfa->StatesCount() << " states, "
+            << qdfa->TransitionsCount() << " transitions, " << iterations
+            << " iterations" << std::endl;
+  PrintReachable<K>(*qdfa);
 }
 
 template <int... Ks>
 void RunBoundaryQdfas(const Nfa& nfa, const ThompsonDescription& description,
                       SeparatorWeight weight) {
-  ((RunBoundaryQdfa<Ks>(nfa, description, weight), std::cout << std::endl),
+  ((RunBoundaryQdfa<Ks>(nfa, description, weight), std::cout << std::endl,
+    RunOwnerQdfa<Ks>(nfa, description, weight), std::cout << std::endl),
    ...);
 }
 

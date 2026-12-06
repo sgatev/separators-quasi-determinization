@@ -13,6 +13,7 @@
 #include "absl/algorithm/container.h"
 #include "absl/base/attributes.h"
 #include "absl/container/flat_hash_map.h"
+#include "absl/container/flat_hash_set.h"
 #include "composite_state.h"
 #include "nfa.h"
 #include "separator.h"
@@ -157,17 +158,67 @@ class BoundaryQdfa {
   uint32_t alphabet_size_ = 0;
 };
 
-// Per-component quasi-determinization with boundaries: the quasi-states of
-// component i are subsets of Q_i u X_i, and eta_i is tabulated for the 2^|X_i|
-// subsets of X_i only. Counts the explored quasi-states in iterations.
+// The number of distinct quasi-states of each component that occur in global
+// states reachable from the start state, |R_i| = |{delta*(s, w)^i}|, found by
+// a traversal of the reachable global states.
 template <int K>
-ABSL_MUST_USE_RESULT BoundaryQdfa<K> BoundaryQuasiDeterminize(
-    const Nfa& nfa, const SeparatedStates<K>& separated_states,
+ABSL_MUST_USE_RESULT std::array<uint64_t, K> ReachableQuasiStatesCount(
+    const BoundaryQdfa<K>& qdfa) {
+  using GlobalState = std::array<uint32_t, K>;
+  absl::flat_hash_set<GlobalState> visited;
+  std::vector<GlobalState> pending;
+  GlobalState start;
+  for (int i = 0; i < K; i++) {
+    start[i] = qdfa.components_[i].start_state;
+  }
+  visited.insert(start);
+  pending.push_back(start);
+  std::array<absl::flat_hash_set<uint32_t>, K> reachable;
+  while (!pending.empty()) {
+    const GlobalState state = pending.back();
+    pending.pop_back();
+    for (int i = 0; i < K; i++) {
+      reachable[i].insert(state[i]);
+    }
+    for (uint32_t symbol = 0; symbol < qdfa.alphabet_size_; symbol++) {
+      std::array<typename BoundaryQdfa<K>::TauEntry, K> tau;
+      uint64_t separator = 0;
+      for (int i = 0; i < K; i++) {
+        tau[i] = qdfa.components_[i]
+                     .tau[state[i] * qdfa.alphabet_size_ + symbol];
+        separator |= tau[i].rho;
+      }
+      GlobalState next;
+      for (int i = 0; i < K; i++) {
+        const auto& component = qdfa.components_[i];
+        next[i] = component.eta[(static_cast<size_t>(tau[i].row)
+                                 << component.boundary_bits.size()) |
+                                component.Compress(separator)];
+      }
+      if (visited.insert(next).second) {
+        pending.push_back(next);
+      }
+    }
+  }
+  std::array<uint64_t, K> result;
+  for (int i = 0; i < K; i++) {
+    result[i] = reachable[i].size();
+  }
+  return result;
+}
+
+// Per-component quasi-determinization in which the quasi-states of component i
+// are the restrictions Reach(w) n parts[i], and eta_i is tabulated for the
+// 2^|X_i| subsets of the boundary X_i only. The parts and boundaries must
+// satisfy the conditions of BoundaryQuasiDeterminize or of
+// OwnerQuasiDeterminize. Counts the explored quasi-states in iterations.
+template <int K>
+ABSL_MUST_USE_RESULT BoundaryQdfa<K> QuasiDeterminizeParts(
+    const Nfa& nfa, const std::vector<uint32_t>& separator,
+    const std::array<std::vector<uint32_t>, K>& boundaries,
+    const std::array<std::vector<uint32_t>, K>& parts,
     uint64_t* iterations = nullptr) {
-  const std::vector<uint32_t>& separator = separated_states.separator;
   assert(separator.size() <= 64);
-  const std::array<std::vector<uint32_t>, K> boundaries =
-      ComputeBoundaries<K>(nfa, separated_states);
 
   BoundaryQdfa<K> qdfa;
   std::vector<char> alphabet(std::begin(nfa.alphabet), std::end(nfa.alphabet));
@@ -205,23 +256,14 @@ ABSL_MUST_USE_RESULT BoundaryQdfa<K> BoundaryQuasiDeterminize(
       component.boundary_bits.push_back(separator_bit(state));
     }
 
-    // Q_i u X_i.
-    std::vector<uint32_t> part;
-    for (uint32_t state : separated_states.components[i]) {
-      if (!std::binary_search(std::begin(separator), std::end(separator),
-                              state)) {
-        part.push_back(state);
-      }
-    }
-    part.insert(std::end(part), std::begin(boundary), std::end(boundary));
-    std::sort(std::begin(part), std::end(part));
+    const std::vector<uint32_t>& part = parts[i];
     auto restrict = [&](const std::vector<uint32_t>& states) {
       std::vector<uint32_t> result;
       absl::c_set_intersection(states, part, std::back_inserter(result));
       return CompositeState(result);
     };
 
-    // The closures Delta_eps(E) n (Q_i u X_i) for E a subset of X_i.
+    // The closures Delta_eps(E) n parts[i] for E a subset of X_i.
     const uint32_t subsets = uint32_t{1} << boundary.size();
     std::vector<std::vector<uint32_t>> boundary_closures(subsets);
     for (uint32_t e = 0; e < subsets; e++) {
@@ -238,7 +280,7 @@ ABSL_MUST_USE_RESULT BoundaryQdfa<K> BoundaryQuasiDeterminize(
     }
 
     // Ids of the explored quasi-states (U_i), and of the distinct values of
-    // tau restricted to Q_i u X_i (the rows of eta).
+    // tau restricted to parts[i] (the rows of eta).
     absl::flat_hash_map<CompositeState, uint32_t> explored;
     absl::flat_hash_map<CompositeState, uint32_t> rows;
     absl::flat_hash_map<CompositeState, bool> quasi_states;
@@ -294,6 +336,41 @@ ABSL_MUST_USE_RESULT BoundaryQdfa<K> BoundaryQuasiDeterminize(
     component.quasi_states_count = quasi_states.size();
   }
   return qdfa;
+}
+
+// The states of Q_i, sorted.
+template <int K>
+ABSL_MUST_USE_RESULT std::vector<uint32_t> ComponentInterior(
+    const SeparatedStates<K>& separated_states, int i) {
+  std::vector<uint32_t> interior;
+  for (uint32_t state : separated_states.components[i]) {
+    if (!std::binary_search(std::begin(separated_states.separator),
+                            std::end(separated_states.separator), state)) {
+      interior.push_back(state);
+    }
+  }
+  std::sort(std::begin(interior), std::end(interior));
+  return interior;
+}
+
+// Per-component quasi-determinization with boundaries: the quasi-states of
+// component i are subsets of the bag Q_i u X_i, and eta_i is tabulated for the
+// 2^|X_i| subsets of X_i only. Counts the explored quasi-states in iterations.
+template <int K>
+ABSL_MUST_USE_RESULT BoundaryQdfa<K> BoundaryQuasiDeterminize(
+    const Nfa& nfa, const SeparatedStates<K>& separated_states,
+    uint64_t* iterations = nullptr) {
+  const std::array<std::vector<uint32_t>, K> boundaries =
+      ComputeBoundaries<K>(nfa, separated_states);
+  std::array<std::vector<uint32_t>, K> bags;
+  for (int i = 0; i < K; i++) {
+    bags[i] = ComponentInterior<K>(separated_states, i);
+    bags[i].insert(std::end(bags[i]), std::begin(boundaries[i]),
+                   std::end(boundaries[i]));
+    std::sort(std::begin(bags[i]), std::end(bags[i]));
+  }
+  return QuasiDeterminizeParts<K>(nfa, separated_states.separator, boundaries,
+                                  bags, iterations);
 }
 
 }  // namespace sqdfa

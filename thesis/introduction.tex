@@ -74,6 +74,21 @@ The main contributions of this thesis are the following.
     states $X_i$ that share transitions with it, which removes the factor $2^{|X|}$ from
     the bounds and makes many components practical
     (\Cref{thm:quasidet_boundaries}).
+  \item Parts: the quasi-states of a component need to record only the active states (the
+    final states and the sources of transitions labelled with symbols), and every active
+    state in only one component if no separator state has such transitions into two components
+    (\Cref{thm:quasidet_parts,prop:owner_parts}). This holds for all automata constructed
+    from regular expressions, and in the experiments it reduces the number of quasi-states
+    by up to a factor of $28$.
+  \item Lower bounds: every quasi-deterministic finite-state automaton with $k$
+    components has a component with at least $\nu^{1/k}$ reachable quasi-states, where
+    $\nu$ is the size of the minimal deterministic finite-state automaton
+    (\Cref{thm:quasidet_lower}). For the languages $\Sigma^* a \Sigma^{n-1}$, the
+    construction with boundaries attains this bound up to a factor of $4$ for every $k$,
+    and has $\mathcal{O}(n^2 / \log n)$ quasi-states for a suitable $k$, compared with
+    $2^n$ states of the minimal deterministic finite-state automaton
+    (\Cref{prop:lastA_upper}). The construction with parts attains it up to a factor of
+    $1 + 1/k$ if $k$ divides $n$ (\Cref{prop:lastA_parts}).
   \item Quasi-subsequential finite-state transducers and a construction of such a
     transducer for every trimmed functional $k$-separated finite-state transducer
     whose function has bounded variation
