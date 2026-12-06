@@ -1,0 +1,85 @@
+% The social preview of the repository (1280 x 640 px), in the style of the
+% README header. Regenerate with
+%   pdflatex social-preview.tex
+%   gs -q -dNOPAUSE -dBATCH -sDEVICE=png16m -r144 -dTextAlphaBits=4 \
+%     -dGraphicsAlphaBits=4 -sOutputFile=social-preview@2x.png social-preview.pdf
+%   sips -z 640 1280 social-preview@2x.png --out social-preview.png
+% and upload social-preview.png under Settings > General > Social preview.
+\documentclass[tikz]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usetikzlibrary{arrows.meta}
+
+\definecolor{bg}{HTML}{EAF0F3}
+\definecolor{fg}{HTML}{18222C}
+\definecolor{muted}{HTML}{5E6D7A}
+\definecolor{rule}{HTML}{A9B6C0}
+\definecolor{hair}{HTML}{D3DCE2}
+\definecolor{sep}{HTML}{2848C4}
+
+\newcommand{\serif}[2]{\fontfamily{lmr}\fontsize{#1}{#2}\selectfont}
+\newcommand{\mono}[2]{\fontfamily{lmtt}\fontsize{#1}{#2}\selectfont}
+
+\begin{document}
+\begin{tikzpicture}[x=1bp, y=-1bp, every node/.style={inner sep=0, outer sep=0}]
+  % Canvas: 1280 x 640 with y pointing down.
+  \fill[bg] (0, 0) rectangle (1280, 640);
+
+  % Left: name, tagline, URL.
+  \node[anchor=base west, text=fg] at (94, 232) {\serif{108}{108}Separators};
+  \node[anchor=north west, text=muted, align=left, font=\serif{30}{40}] at (96, 282)
+    {Quasi-determinization of\\finite-state devices whose\\graphs contain a separator.};
+  \node[anchor=base west, text=fg] at (96, 554)
+    {\mono{19}{19}github.com/sgatev/\textcolor{sep}{separators-quasi-determinization}};
+
+  % Divider.
+  \draw[rule, line width=1] (640, 72) -- (640, 568);
+
+  % Right: the stages, one per row.
+  \foreach \y in {154, 237, 320, 403, 486} {
+    \draw[hair, line width=1] (690, \y) -- (1168, \y);
+    \fill[rule] (690, \y + 1) -- (698, \y + 1) -- (694, \y + 6) -- cycle;
+  }
+  \newcommand{\stage}[2]{\node[anchor=base west, text=muted, align=left] at (690, #1)
+    {\serif{20}{24}#2};}
+  \stage{119}{Expression}
+  \stage{202}{Automaton}
+  \stage{285}{Separator}
+  \stage{368}{DFA}
+  \stage{451}{QDFA}
+  \stage{530}{Lean}
+
+  \tikzset{code/.style={anchor=base west, text=fg, align=left}}
+  \node[code] at (838, 119) {\mono{16}{22}(0|1)*.0.(0|1)\textsuperscript{20}};
+
+  % A separated automaton: Q_1, the separator state x, Q_2.
+  \begin{scope}[shift={(852, 196)}]
+    \tikzset{st/.style={circle, draw=fg, line width=1, minimum size=12, fill=bg},
+      tr/.style={-{Stealth[length=5, width=4]}, fg, line width=0.9}}
+    \node[st] (a) at (0, 0) {};
+    \node[st] (b) at (44, 0) {};
+    \node[st] (c) at (88, 0) {};
+    \node[st, draw=sep, fill=sep, minimum size=14] (x) at (148, 0) {};
+    \node[st] (d) at (208, 0) {};
+    \node[st] (e) at (252, 0) {};
+    \node[st, double, double distance=1.6] (f) at (296, 0) {};
+    \draw[tr] (a) -- (b);
+    \draw[tr] (b) -- (c);
+    \draw[tr] (c) -- (x);
+    \draw[tr] (x) -- (d);
+    \draw[tr] (d) -- (e);
+    \draw[tr] (e) -- (f);
+    \draw[tr] (a) to[out=135, in=45, min distance=22] (a);
+    \node[anchor=base, text=muted] at (44, 30) {\mono{14}{14}Q1};
+    \node[anchor=base, text=sep] at (148, 30) {\mono{14}{14}x};
+    \node[anchor=base, text=muted] at (252, 30) {\mono{14}{14}Q2};
+  \end{scope}
+
+  \node[code] at (838, 285) {\mono{16}{22}|X| = 19, k = 16 components};
+  \node[code] at (838, 368) {\mono{16}{22}2\,097\,153 states};
+  \node[code] at (838, 451) {\mono{16}{22}43 quasi-states};
+  \node[anchor=base west, text=sep, align=left, font=\mono{16}{23}] at (838, 542)
+    {theorem partsDet\_language :\\\ \ (A.partsDet ...).language = A.language};
+\end{tikzpicture}
+\end{document}
