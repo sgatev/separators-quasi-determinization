@@ -10,10 +10,12 @@ Imported from the original `qdfa` repository (2019–2020) without its history.
 ```sh
 bazel test -c opt --config=opt //...   # unit tests
 bazel run -c opt --config=opt //:main   # benchmark on the thesis' expressions
-bazel run -c opt --config=opt //:bench  # matching throughput
+bazel run -c opt --config=opt //:bench  # matching throughput (needs system libraries, see below)
 ```
 
-Requires Bazel 7 or later (Bzlmod); dependencies come from the Bazel Central Registry.
+Requires Bazel 7 or later (Bzlmod); dependencies come from the Bazel Central Registry,
+except Vectorscan or Hyperscan and PCRE2 for `bench`, which are taken from the system
+(`brew install vectorscan pcre2` or `apt install libhyperscan-dev libpcre2-dev`).
 
 ## Changes since the import
 
@@ -48,6 +50,12 @@ Requires Bazel 7 or later (Bzlmod); dependencies come from the Bazel Central Reg
 - `bench` measures matching throughput. All devices are converted to dense arrays first (the
   `Match` functions of `Dfa` and `Qdfa` follow linked lists of transitions), and the NFA is
   simulated with bit sets. Every device is checked against the NFA on 2000 random words.
+  It measures two tasks: membership of the whole input, and counting every prefix of the
+  input in the language. For comparison it runs RE2 (from the Bazel Central Registry),
+  PCRE2 with JIT and Vectorscan, the ARM port of Hyperscan, with idiomatic patterns such
+  as `[01]*0[01]{20}`. PCRE2 and Vectorscan (or Hyperscan on x86 Linux) are taken from the
+  system (`third_party/system_library.bzl`), so `bench` is tagged `manual` and is not built
+  by `bazel test //...`.
 - `boundary_quasi_determinize.h`: the construction with boundaries (thesis §3.6). Boundaries
   are computed from the transitions (`ComputeBoundaries`). Separator states are bit masks
   over `X` (`|X| ≤ 64`), and `η_i` is a table of `2^{|X_i|}` entries per row. `main` runs it for

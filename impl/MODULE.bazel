@@ -3,3 +3,39 @@ module(name = "sqdfa")
 bazel_dep(name = "rules_cc", version = "0.2.28")
 bazel_dep(name = "abseil-cpp", version = "20260817.0", repo_name = "absl")
 bazel_dep(name = "googletest", version = "1.18.0", repo_name = "gtest")
+
+# Regular expression engines for the throughput comparison in bench.
+bazel_dep(name = "re2", version = "2025-11-05.bcr.1")
+
+# Vectorscan or Hyperscan and PCRE2 with JIT, installed on the system (Homebrew on
+# macOS: brew install vectorscan pcre2; Ubuntu: apt install libhyperscan-dev
+# libpcre2-dev). Only the target bench depends on them.
+system_library = use_repo_rule("//third_party:system_library.bzl", "system_library")
+
+system_library(
+    name = "hs",
+    header = "hs/hs.h",
+    install_hint = "brew install vectorscan, or apt install libhyperscan-dev",
+    lib = "hs",
+    prefixes = [
+        "/opt/homebrew/opt/vectorscan",
+        "/usr/local/opt/vectorscan",
+        "/usr",
+    ],
+)
+
+system_library(
+    name = "pcre2",
+    defines = [
+        "PCRE2_CODE_UNIT_WIDTH=8",
+        "PCRE2_STATIC",
+    ],
+    header = "pcre2.h",
+    install_hint = "brew install pcre2, or apt install libpcre2-dev",
+    lib = "pcre2-8",
+    prefixes = [
+        "/opt/homebrew/opt/pcre2",
+        "/usr/local/opt/pcre2",
+        "/usr",
+    ],
+)

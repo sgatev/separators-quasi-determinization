@@ -306,18 +306,24 @@ cc_test(
 cc_binary(
     name = "bench",
     srcs = ["bench.cc"],
+    # Needs Vectorscan or Hyperscan and PCRE2 on the system, see MODULE.bazel.
+    tags = ["manual"],
     deps = [
         ":boundary_quasi_determinize",
         ":determinize",
         ":dfa",
         ":eager_quasi_determinize",
         ":nfa",
+        ":owner_quasi_determinize",
         ":parser",
         ":qdfa",
         ":regex",
         ":separator",
         ":thompson_description",
         ":thompson_nfa_builder",
+        "@pcre2",
+        "@re2",
+        "@hs",
     ],
 )
 

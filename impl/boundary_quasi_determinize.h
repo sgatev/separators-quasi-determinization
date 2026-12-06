@@ -106,34 +106,12 @@ class BoundaryQdfa {
   };
 
   bool Match(const std::string_view input) const {
-    std::array<uint32_t, K> state;
-    for (int i = 0; i < K; i++) {
-      state[i] = components_[i].start_state;
-    }
-    for (char symbol : input) {
-      const int symbol_index = symbol_index_[static_cast<unsigned char>(symbol)];
-      if (symbol_index < 0) {
-        return false;
-      }
-      std::array<TauEntry, K> tau;
-      uint64_t separator = 0;
-      for (int i = 0; i < K; i++) {
-        tau[i] = components_[i].tau[state[i] * alphabet_size_ + symbol_index];
-        separator |= tau[i].rho;
-      }
-      for (int i = 0; i < K; i++) {
-        const Component& component = components_[i];
-        state[i] = component.eta[(static_cast<size_t>(tau[i].row)
-                                  << component.boundary_bits.size()) |
-                                 component.Compress(separator)];
-      }
-    }
-    for (int i = 0; i < K; i++) {
-      if (components_[i].final_states[state[i]]) {
-        return true;
-      }
-    }
-    return false;
+    return Traverse</*kCount=*/false>(input) != 0;
+  }
+
+  // The number of nonempty prefixes of input in the language.
+  uint64_t CountMatchingPrefixes(const std::string_view input) const {
+    return Traverse</*kCount=*/true>(input);
   }
 
   uint32_t StatesCount() const {
@@ -151,6 +129,48 @@ class BoundaryQdfa {
       result += component.nonempty_tau_count + component.eta.size();
     }
     return result;
+  }
+
+  // Returns whether input is accepted, or with kCount the number of nonempty
+  // prefixes of input that are accepted.
+  template <bool kCount>
+  uint64_t Traverse(const std::string_view input) const {
+    std::array<uint32_t, K> state;
+    for (int i = 0; i < K; i++) {
+      state[i] = components_[i].start_state;
+    }
+    uint64_t count = 0;
+    for (char symbol : input) {
+      const int symbol_index = symbol_index_[static_cast<unsigned char>(symbol)];
+      if (symbol_index < 0) {
+        return count;
+      }
+      std::array<TauEntry, K> tau;
+      uint64_t separator = 0;
+      for (int i = 0; i < K; i++) {
+        tau[i] = components_[i].tau[state[i] * alphabet_size_ + symbol_index];
+        separator |= tau[i].rho;
+      }
+      for (int i = 0; i < K; i++) {
+        const Component& component = components_[i];
+        state[i] = component.eta[(static_cast<size_t>(tau[i].row)
+                                  << component.boundary_bits.size()) |
+                                 component.Compress(separator)];
+      }
+      if constexpr (kCount) {
+        count += IsFinal(state);
+      }
+    }
+    return kCount ? count : IsFinal(state);
+  }
+
+  bool IsFinal(const std::array<uint32_t, K>& state) const {
+    for (int i = 0; i < K; i++) {
+      if (components_[i].final_states[state[i]]) {
+        return true;
+      }
+    }
+    return false;
   }
 
   std::array<Component, K> components_;
