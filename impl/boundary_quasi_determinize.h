@@ -70,21 +70,26 @@ ABSL_MUST_USE_RESULT std::array<std::vector<uint32_t>, K> ComputeBoundaries(
 }
 
 // A quasi-deterministic finite-state automaton whose components are indexed
-// by their boundaries. Separator states are bit masks over X. The i-th
-// component reads only the bits of X_i of the separator state.
+// by their boundaries. A separator state is a bit mask with a field of |X_i|
+// bits for every component i, so that the i-th component reads the states of
+// X_i with one shift and one mask. A state of X that belongs to several
+// boundaries has a bit in each of their fields.
 template <int K>
 class BoundaryQdfa {
  public:
   struct TauEntry {
     // The row of the eta table of tau(P, sigma) restricted to Q_i u X_i.
     uint32_t row;
-    // rho(tau(P, sigma)): the separator states reached, as a mask over X.
+    // rho(tau(P, sigma)): the separator states reached, in the fields of
+    // all boundaries that contain them.
     uint64_t rho;
   };
 
   struct Component {
-    // Bit positions in X of the states of X_i.
-    std::vector<int> boundary_bits;
+    // |X_i|, and the position of the field of X_i in the separator state.
+    // The field of an empty boundary is at position 0.
+    int boundary_size = 0;
+    int field_offset = 0;
     uint32_t start_state;
     // tau[state * alphabet_size + symbol_index].
     std::vector<TauEntry> tau;
@@ -96,12 +101,11 @@ class BoundaryQdfa {
     // Number of entries of tau with nonempty values.
     uint32_t nonempty_tau_count = 0;
 
-    uint32_t Compress(uint64_t mask) const {
-      uint32_t result = 0;
-      for (size_t b = 0; b < boundary_bits.size(); b++) {
-        result |= static_cast<uint32_t>((mask >> boundary_bits[b]) & 1) << b;
-      }
-      return result;
+    // The bits of the states of X_i in the separator state: bit b is set if
+    // the b-th state of X_i was reached.
+    uint32_t Compress(uint64_t separator) const {
+      return static_cast<uint32_t>(separator >> field_offset) &
+             ((uint32_t{1} << boundary_size) - 1);
     }
   };
 
@@ -154,7 +158,7 @@ class BoundaryQdfa {
       for (int i = 0; i < K; i++) {
         const Component& component = components_[i];
         state[i] = component.eta[(static_cast<size_t>(tau[i].row)
-                                  << component.boundary_bits.size()) |
+                                  << component.boundary_size) |
                                  component.Compress(separator)];
       }
       if constexpr (kCount) {
@@ -212,7 +216,7 @@ ABSL_MUST_USE_RESULT std::array<uint64_t, K> ReachableQuasiStatesCount(
       for (int i = 0; i < K; i++) {
         const auto& component = qdfa.components_[i];
         next[i] = component.eta[(static_cast<size_t>(tau[i].row)
-                                 << component.boundary_bits.size()) |
+                                 << component.boundary_size) |
                                 component.Compress(separator)];
       }
       if (visited.insert(next).second) {
@@ -254,12 +258,27 @@ ABSL_MUST_USE_RESULT BoundaryQdfa<K> QuasiDeterminizeParts(
                             state) -
            std::begin(separator);
   };
+  // The fields of the boundaries in the separator state, and for every state
+  // of X its bits in them.
+  std::vector<uint64_t> separator_fields(separator.size(), 0);
+  int field_offset = 0;
+  for (int i = 0; i < K; i++) {
+    const std::vector<uint32_t>& boundary = boundaries[i];
+    qdfa.components_[i].boundary_size = boundary.size();
+    qdfa.components_[i].field_offset = boundary.empty() ? 0 : field_offset;
+    for (size_t b = 0; b < boundary.size(); b++) {
+      separator_fields[separator_bit(boundary[b])] |= uint64_t{1}
+                                                      << (field_offset + b);
+    }
+    field_offset += boundary.size();
+  }
+  assert(field_offset <= 64);
   auto separator_mask = [&](const std::vector<uint32_t>& states) {
     uint64_t mask = 0;
     for (uint32_t state : states) {
       if (std::binary_search(std::begin(separator), std::end(separator),
                              state)) {
-        mask |= uint64_t{1} << separator_bit(state);
+        mask |= separator_fields[separator_bit(state)];
       }
     }
     return mask;
@@ -272,9 +291,6 @@ ABSL_MUST_USE_RESULT BoundaryQdfa<K> QuasiDeterminizeParts(
   for (int i = 0; i < K; i++) {
     typename BoundaryQdfa<K>::Component& component = qdfa.components_[i];
     const std::vector<uint32_t>& boundary = boundaries[i];
-    for (uint32_t state : boundary) {
-      component.boundary_bits.push_back(separator_bit(state));
-    }
 
     const std::vector<uint32_t>& part = parts[i];
     auto restrict = [&](const std::vector<uint32_t>& states) {

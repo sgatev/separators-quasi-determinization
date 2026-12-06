@@ -170,12 +170,15 @@ and is not tabulated.
 
 The bound no longer contains $2^{|X|}$, only the sizes $|X_i|$ of the boundaries. The
 traversal (\Cref{alg:qdfsa_traversal}) changes in one respect: the separator states are
-subsets of $X$ and are combined by union instead of a look-up in a table of $\eta_x$. If they
-are represented as bit vectors, a union takes $\mathcal{O}(\lceil |X| / w \rceil)$ time on a
-machine with words of $w$ bits, and the look-up of $\eta_i^b$ extracts the $|X_i|$ bits of
-$X_i$. A word of length $n$ is processed in $\mathcal{O}(n (k \lceil |X| / w \rceil +
-\sum_{i=1}^k |X_i|))$ time, which is $\mathcal{O}(kn)$ if $|X| \leq w$ and the boundaries
-have constant size.
+subsets of $X$ and are combined by union instead of a look-up in a table of $\eta_x$. Let $W =
+\sum_{i=1}^k |X_i|$. We represent a subset $x \subseteq X$ by a bit vector of length $W$ with
+one field of $|X_i|$ bits for every component, whose bits record $x \cap X_i$. A separator
+state that belongs to several boundaries has a bit in each of their fields, and the values of
+$\rho_i$ are tabulated in this representation. On a machine with words of $w$ bits, a union
+takes $\mathcal{O}(\lceil W / w \rceil)$ time, and if no field spans two words, the
+look-up of $\eta_i^b$ reads $x \cap X_i$ with one shift and one mask. A word of length $n$ is
+therefore processed in $\mathcal{O}(n k \lceil W / w \rceil)$ time, which is
+$\mathcal{O}(kn)$ if $W \leq w$.
 
 For finite-state automata constructed from regular expressions, the boundaries obtained by
 applying \Cref{alg:thompson_separator} repeatedly are small. Every sub-automaton shares

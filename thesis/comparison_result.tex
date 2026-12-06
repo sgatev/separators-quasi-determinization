@@ -274,8 +274,9 @@ in one pass, so they are measured for membership only. For all prefixes, Vectors
 the pattern anchored at the start and reports every end offset of a match. Every device is
 checked against the NFA on the input and on $2000$ short random words. The tables show the
 median over $3$ runs of the median of $7$ measurements each, on an Apple silicon laptop.
-Repeated measurements differed by up to $20\%$, except for the DFA of $(0|1)*.0.(0|1)^{20}$
-and for RE2 with $1$ GiB, which varied by up to $60\%$. The DFA for $(0|1)*.0.(0|1)^{24}$
+Repeated measurements differed by up to $26\%$. The devices whose tables do not fit into the
+cache are sensitive to other load on the machine, and in earlier sessions the DFA of
+$(0|1)*.0.(0|1)^{20}$ varied by up to a factor of $2$. The DFA for $(0|1)*.0.(0|1)^{24}$
 with $2^{25} + 1$ states was not constructed.
 
 \begin{table}[ht]
@@ -285,25 +286,25 @@ with $2^{25} + 1$ states was not constructed.
     \hline
     Device & $(a|b|c|...).(a|b|c|...)*$ & $n = 16$ & $n = 20$ & $n = 24$ \\ [0.5ex]
     \hline
-    NFA & 8.7 & 16.0 & 11.6 & 9.9 \\
-    DFA & 349 & 192 & 75 & -- \\
-    2-QDFA'' & 105 & 66 & 54 & 16.4 \\
-    3-QDFA'' & 83 & 83 & 62 & 46 \\
+    NFA & 8.8 & 16.0 & 11.6 & 10.0 \\
+    DFA & 355 & 193 & 81 & -- \\
+    2-QDFA'' & 106 & 66 & 53 & 17.8 \\
+    3-QDFA'' & 84 & 84 & 62 & 46 \\
     \hline
-    $\mathcal{A}^b$, $k = 2$ & 140 & 89 & 62 & 13.8 \\
-    $\mathcal{A}^b$, $k = 4$ & 71 & 111 & 110 & 105 \\
-    $\mathcal{A}^b$, $k = 8$ & 57 & 73 & 72 & 73 \\
-    $\mathcal{A}^b$, $k = 16$ & 24 & 29 & 29 & 29 \\
+    $\mathcal{A}^b$, $k = 2$ & 172 & 102 & 69 & 14.6 \\
+    $\mathcal{A}^b$, $k = 4$ & 140 & 142 & 139 & 139 \\
+    $\mathcal{A}^b$, $k = 8$ & 108 & 115 & 113 & 114 \\
+    $\mathcal{A}^b$, $k = 16$ & 66 & 67 & 67 & 68 \\
     \hline
-    $\mathcal{A}^p$, $k = 2$ & 140 & 134 & 74 & 60 \\
-    $\mathcal{A}^p$, $k = 4$ & 71 & 110 & 108 & 110 \\
-    $\mathcal{A}^p$, $k = 8$ & 58 & 73 & 72 & 73 \\
-    $\mathcal{A}^p$, $k = 16$ & 24 & 29 & 28 & 29 \\
+    $\mathcal{A}^p$, $k = 2$ & 168 & 170 & 84 & 64 \\
+    $\mathcal{A}^p$, $k = 4$ & 132 & 142 & 141 & 142 \\
+    $\mathcal{A}^p$, $k = 8$ & 105 & 115 & 116 & 116 \\
+    $\mathcal{A}^p$, $k = 16$ & 64 & 68 & 68 & 68 \\
     \hline
-    RE2 & 448 & 9.2 & 7.6 & 7.0 \\
-    RE2, $1$ GiB & 450 & 37 & 47 & 1.9 \\
-    PCRE2 (JIT) & 2381 & 296 & 93 & 88 \\
-    Vectorscan & 783 & 32 & 31 & 31 \\
+    RE2 & 457 & 9.2 & 8.0 & 7.1 \\
+    RE2, $1$ GiB & 457 & 62 & 49 & 1.9 \\
+    PCRE2 (JIT) & 2425 & 297 & 95 & 90 \\
+    Vectorscan & 799 & 32 & 31 & 31 \\
     \hline
   \end{tabular}
   \caption{Matching throughput in MB/s for membership. The columns $n = 16, 20, 24$ refer to
@@ -318,22 +319,22 @@ with $2^{25} + 1$ states was not constructed.
     \hline
     Device & $(a|b|c|...).(a|b|c|...)*$ & $n = 16$ & $n = 20$ & $n = 24$ \\ [0.5ex]
     \hline
-    NFA & 8.7 & 15.9 & 11.4 & 9.8 \\
-    DFA & 345 & 187 & 64 & -- \\
-    2-QDFA'' & 104 & 65 & 51 & 14.9 \\
-    3-QDFA'' & 83 & 83 & 61 & 46 \\
+    NFA & 8.8 & 15.9 & 11.6 & 9.9 \\
+    DFA & 352 & 190 & 69 & -- \\
+    2-QDFA'' & 105 & 65 & 53 & 17.9 \\
+    3-QDFA'' & 83 & 82 & 62 & 46 \\
     \hline
-    $\mathcal{A}^b$, $k = 2$ & 138 & 87 & 62 & 13.5 \\
-    $\mathcal{A}^b$, $k = 4$ & 70 & 106 & 106 & 102 \\
-    $\mathcal{A}^b$, $k = 8$ & 48 & 59 & 59 & 59 \\
-    $\mathcal{A}^b$, $k = 16$ & 20 & 20 & 20 & 19.3 \\
+    $\mathcal{A}^b$, $k = 2$ & 170 & 100 & 68 & 14.8 \\
+    $\mathcal{A}^b$, $k = 4$ & 134 & 134 & 132 & 131 \\
+    $\mathcal{A}^b$, $k = 8$ & 78 & 81 & 80 & 82 \\
+    $\mathcal{A}^b$, $k = 16$ & 46 & 48 & 48 & 44 \\
     \hline
-    $\mathcal{A}^p$, $k = 2$ & 135 & 132 & 73 & 59 \\
-    $\mathcal{A}^p$, $k = 4$ & 71 & 106 & 106 & 106 \\
-    $\mathcal{A}^p$, $k = 8$ & 47 & 59 & 59 & 59 \\
-    $\mathcal{A}^p$, $k = 16$ & 20 & 20 & 20 & 19.3 \\
+    $\mathcal{A}^p$, $k = 2$ & 165 & 165 & 83 & 63 \\
+    $\mathcal{A}^p$, $k = 4$ & 129 & 132 & 134 & 134 \\
+    $\mathcal{A}^p$, $k = 8$ & 78 & 81 & 81 & 82 \\
+    $\mathcal{A}^p$, $k = 16$ & 46 & 49 & 48 & 44 \\
     \hline
-    Vectorscan & 183 & 23 & 23 & 23 \\
+    Vectorscan & 182 & 23 & 23 & 23 \\
     \hline
   \end{tabular}
   \caption{Matching throughput in MB/s for reporting all matching prefixes.}
@@ -342,14 +343,16 @@ with $2^{25} + 1$ states was not constructed.
 
 The DFA is the fastest of our devices as long as its table is small. For
 $(0|1)*.0.(0|1)^{20}$ its table has $2^{22}$ entries, look-ups miss the cache, and its
-throughput drops to $75$ MB/s. The quasi-deterministic finite-state automata show the same
-effect: with $2$ components and boundaries, the throughput drops to about $14$ MB/s for
+throughput drops to $81$ MB/s. The quasi-deterministic finite-state automata show the same
+effect: with $2$ components and boundaries, the throughput drops to about $15$ MB/s for
 $(0|1)*.0.(0|1)^{24}$, where the components have $787197$ quasi-states. With $4$ components,
-the tables have at most $2005$ quasi-states, and the throughput stays at about $110$ MB/s for
-all three expressions. This is faster than the DFA for $(0|1)*.0.(0|1)^{20}$ and $7$ to $11$
+the tables have at most $2005$ quasi-states, and the throughput stays at about $140$ MB/s for
+all three expressions. This is faster than the DFA for $(0|1)*.0.(0|1)^{20}$ and $9$ to $14$
 times faster than the simulation of the NFA. Beyond that, the time per symbol grows linearly
 with the number of components, as expected from \Cref{alg:qdfsa_traversal}, and the
-throughput drops to about $29$ MB/s for $16$ components. For $(a|b|c|...).(a|b|c|...)*$, whose
+throughput drops to about $67$ MB/s for $16$ components. The separator state is represented
+as described at the end of \Cref{section:quasi_determinization_boundaries}, so each
+component reads its boundary with one shift and one mask. For $(a|b|c|...).(a|b|c|...)*$, whose
 DFA has $53$ states, the DFA is best and additional components only cost time. With $2$
 components, the device with boundaries is faster than the one of
 \Cref{alg:quasi_det_sfsa_components}, since it combines the separator states by a bitwise
@@ -357,8 +360,8 @@ union instead of look-ups in the table of $\eta_x$.
 
 The devices with parts are traversed exactly as those with boundaries, so they are equally
 fast when the tables of both fit into the cache. They are faster when the tables of
-$\mathcal{A}^b$ do not: with $2$ components, $\mathcal{A}^p$ reaches $134$, $74$ and $60$
-MB/s for $n = 16, 20, 24$, compared with $89$, $62$ and $14$ MB/s for $\mathcal{A}^b$. For
+$\mathcal{A}^b$ do not: with $2$ components, $\mathcal{A}^p$ reaches $170$, $84$ and $64$
+MB/s for $n = 16, 20, 24$, compared with $102$, $69$ and $15$ MB/s for $\mathcal{A}^b$. For
 $n = 24$ its tables have $131328$ instead of $787197$ quasi-states.
 
 The engines show a different picture for the two kinds of expressions. For
@@ -367,15 +370,15 @@ recognize a character class and its iteration and process it in a tight loop or 
 vector instructions, while our devices see $26$ separate symbol transitions. For
 $(0|1)*.0.(0|1)^n$, RE2 with its default memory budget processes only $7$ to $9$ MB/s: its
 lazily constructed DFA needs more states than fit into the budget, and it falls back to the
-simulation of an NFA. With $1$ GiB it reaches $37$ to $47$ MB/s for $n = 16, 20$, but only
+simulation of an NFA. With $1$ GiB it reaches $49$ to $62$ MB/s for $n = 16, 20$, but only
 $1.9$ MB/s for $n = 24$, where it keeps discarding and rebuilding its DFA states. PCRE2 is
 fast for membership, but for a reason specific to this task: a backtracking matcher consumes
 the whole word with \texttt{[01]*} in a tight loop and then backtracks over at most $n + 1$ symbols
 to find the $0$, so it never simulates an automaton. It cannot report all matching prefixes in
 one pass. Vectorscan simulates an NFA with vector instructions at $31$ MB/s for membership
 and $23$ MB/s for all prefixes, independently of $n$. With $4$ components, the
-quasi-deterministic finite-state automata with parts are about $3.5$ times faster for
-membership and $4.6$ times faster for all prefixes, and for all prefixes they are also faster
+quasi-deterministic finite-state automata with parts are about $4.5$ times faster for
+membership and $5.8$ times faster for all prefixes, and for all prefixes they are also faster
 than the DFA for $n = 20$. These engines are designed for many patterns, searches and
 literal factors, which these expressions do not exercise, so the comparison only shows that
 the per-component tables are competitive for expressions whose DFA is large.
